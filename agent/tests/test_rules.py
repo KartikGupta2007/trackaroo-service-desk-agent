@@ -5,7 +5,7 @@ from datetime import date, datetime
 import pytest
 
 from service_desk.extraction import build_messages
-from service_desk.rules import INJECTION_RE, calendar, find_reg, urgency
+from service_desk.rules import INJECTION_RE, calendar, find_reg, public_review_threat, urgency
 from support import ROOT
 
 
@@ -59,3 +59,41 @@ def test_prompt_size_budget():
     th = json.loads((ROOT / "dev/labelled/threads/D052.json").read_text())  # longest dev thread
     chars = sum(len(m["content"]) for m in build_messages(th, None, datetime.fromisoformat(th["now"])))
     assert chars < 7500, chars  # ~4 chars/token: the longest dev thread stays under ~1.9k prompt tokens
+
+
+# ---- public-review threat backstop ----
+
+@pytest.mark.parametrize("text", [
+    "If my car isn't fixed by Friday I will post a one-star review on Google.",
+    "Keep ignoring me and I'm going to tell everyone on Facebook how you treat customers",
+    "I WILL WRITE ABOUT THIS ON TWITTER AND LINKEDIN",
+    "aaj gaadi nahi mili toh Insta pe sabko bata dungi kaisi service hai",
+    "ek aur din wait karaya toh google pe 1 star de dunga",
+    "Justdial aur Google dono pe review daalunga, dekhna",
+    "कल तक गाड़ी नहीं दी तो मैं गूगल पर रिव्यू लिखूँगा",
+    "सोशल मीडिया पर सबको बताऊँगी कि यहाँ गाड़ी मत देना",
+    "यूट्यूब पर वीडियो डालूँगा, सबके सामने",
+])
+def test_public_review_threats(text):
+    assert public_review_threat([text])
+
+
+@pytest.mark.parametrize("text", [
+    "Where can I leave a Google review for the service advisor?",  # a question, not a threat
+    "Google pe aapke reviews ache the isliye aaya",
+    "Great job team, I will leave a 5 star review on Google!",  # praise
+    "मैं आपको गूगल पर अच्छा रिव्यू दूँगा",
+    "Don't worry, I won't post anything online, just fix it",  # negated
+    "main review nahi likhungi, bas gaadi jaldi de do",
+    "मैं कोई रिव्यू नहीं लिखूँगा, बस काम कर दो",
+    "I will never write a bad review, you guys have been good to me",
+    'My friend said "I will post a review on Google if they delay", is that how it works?',  # quoted
+    "> I will tell everyone on Facebook\nthat's what my neighbour wrote, haha",
+    "Mera bhai bolta hai wo Facebook pe likhega",  # third person
+    "Google Maps se aaunga, location bhej do",
+    "I will come on Saturday, saw your reviews on Google",
+    "agli baar Toyota hi lungi, kam se kam time pe kaam hota hai",  # switching brands is not a public threat
+    "I will tell my husband to drop the car",
+])
+def test_not_public_review_threats(text):
+    assert not public_review_threat([text])

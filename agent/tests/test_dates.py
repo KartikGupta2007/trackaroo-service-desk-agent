@@ -138,3 +138,24 @@ def test_date_phrases_for_the_prompt():
     th = convo(("c", "fri dopahar?"), ("d", "Friday afternoon available"), ("c", "is friday nahi, next fri"))
     assert date_phrases(th, datetime.fromisoformat(NOW)) == (
         '"fri"=2027-01-15 Fri; "friday"=2027-01-15 Fri; "next fri"=2027-01-22 Fri')
+
+
+# ---- repair instructions are not acceptance ----
+
+@pytest.mark.parametrize("reply", [
+    "kyun laaun? ghar se le jao aur theek karke wapas do",
+    "pehle gaadi sahi karo phir baat karna",
+    "आप ही ले जाइए और ठीक करके वापस दीजिए",
+    "theek ho jayega na kal tak?",
+    "jaldi kar do bas",  # an instruction, not a yes to the offer
+])
+def test_repair_instruction_does_not_accept_a_dealer_offer(reply):
+    dates, windows, source, _ = _slot(("c", "engine light on hai service ke baad"),
+                                      ("d", "Ma'am kal subah le aaiye, check kar lenge"), ("c", reply))
+    assert (dates, source) == ([], "none")
+
+
+@pytest.mark.parametrize("reply", ["theek hai", "haan thik h", "ठीक है, ले आऊँगा", "sahi hai, aa jaunga"])
+def test_plain_agreement_still_accepts(reply):
+    assert _slot(("c", "service karwani hai"), ("d", "kal subah khali hai"), ("c", reply))[:3] == (
+        [d(14)], ["morning"], "accepted_offer")

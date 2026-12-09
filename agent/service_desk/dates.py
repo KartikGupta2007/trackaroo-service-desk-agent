@@ -61,10 +61,14 @@ _TOKEN_RE = re.compile(r"[\wऀ-ॣ०-ॿ]+|[.,!?;।]")  # Devanagari matras k
 _CLOCK_RE = re.compile(r"\b(\d{1,2})(?:[:.]\d{2})?\s*([ap])\.?m\b\.?")
 _DAY_NUMBER_RE = re.compile(r"^(\d{1,2})(st|nd|rd|th)?$")
 _HOUR_RE = re.compile(r"^(\d{1,2})([ap]m)?$")
+# "theek/sahi/ठीक" are acceptance only when not followed by a verb: "theek karke wapas do" means
+# "repair it and return it", not "ok". A bare "kar do" is an instruction, not acceptance.
+_NOT_A_REPAIR = r"(?!\s*(kar|karke|karo|karna|karwa\w*|ho|hoga|hojaye|ho\s+jaye))"
 _ACCEPT_RE = re.compile(
     r"\b(ok+|okay|okie|yes|yeah|yep|yup|sure|fine|done|confirm(ed)?|go ahead|perfect|great|haa+n?|han|haanji"
-    r"|theek|thik|chalega|chalo|sahi|book it|book kar\w*|kar do|kardo|kar dijiye|kar dena)\b"
-    r"|हाँ|हां|ठीक|चलेगा|कर दो|कर दीजिए|बुक कर|👍")
+    r"|chalega|chalo|book it|book kar\w*)\b"
+    r"|\b(theek|thik|thek|sahi)\b" + _NOT_A_REPAIR +
+    r"|हाँ|हां|ठीक(?!\s*(कर|करके|करो|करना|करवा|हो))|चलेगा|बुक कर|👍")
 _DEFER_RE = re.compile(
     r"\b(nahi|nahin|nhi|not|no(?!\s+(problem|issue|worries|tension))|soch\w*|batat[ai]|bataung[ai]|bata dung[ai]"
     r"|get back|check with|let me check|puch\w*|pooch\w*|later|baad mein|mushkil|difficult|let you know"

@@ -98,7 +98,12 @@ def build_comparison(before_dir, after_dir, labels_dir):
 
     L = [f"# Compare: {before_dir.name} -> {after_dir.name}", "", cfg_line("before", a_cfg),
          cfg_line("after", b_cfg), f"- threads compared: {len(tids)}", "",
-         "## Official metrics (eval/score.py)", "", "| metric | before | after | change |", "|---|---|---|---|"]
+         "## Official metrics (eval/score.py)", ""]
+    n_a, n_b = (len(list((d / "outputs").glob("*.json"))) for d in (before_dir, after_dir))
+    if not n_a == n_b == len(tids):
+        L += [f"**Not comparable:** each score.json covers its own run ({n_a} vs {n_b} threads); "
+              "use the per-thread sections below.", ""]
+    L += ["| metric | before | after | change |", "|---|---|---|---|"]
     L += [f"| {k} | {_fmt(a_score.get(k))} | {_fmt(b_score.get(k))} | {_delta(a_score.get(k), b_score.get(k))} |"
           for k in METRICS]
 

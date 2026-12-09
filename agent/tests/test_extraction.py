@@ -115,3 +115,29 @@ def test_lead_evidence_keeps_only_exact_quotes():
     [o] = Harness(ok(lead_interest="accessories", lead_evidence=[quote, "customer wants a new car"])).run(
         thread("Dzire service Saturday afternoon", quote))
     assert o["sales_lead"] == {"is_lead": True, "interest": "accessories", "evidence": [quote]}
+
+
+# ---- public-review threat backstop (model under-reads the threat) ----
+
+def test_review_threat_escalates_as_angry_even_if_the_model_says_frustrated():
+    reply = ok(intent="complaint", mood="frustrated", escalation_reason="none", slot_requested=False,
+               slot_date=None, slot_window=None)
+    [o] = Harness(reply).run(thread("Teesri baar bol rahi hu, AC phir se band.",
+                                    "aaj shaam tak call nahi aaya toh Google pe review likh dungi sabke saamne"))
+    assert o["escalation"] == {"escalate": True, "reason": "angry"} and o["mood"] == "angry"
+    assert o["urgency"] == "high" and server_tickets()[0]["escalate"] is True
+
+
+def test_legal_threat_still_outranks_a_review_threat():
+    reply = ok(intent="complaint", mood="frustrated", escalation_reason="none", slot_requested=False,
+               slot_date=None, slot_window=None)
+    [o] = Harness(reply).run(thread("consumer court jaungi aur Facebook pe sabko bataungi"))
+    assert o["escalation"]["reason"] == "legal_threat" and o["mood"] == "angry"
+
+
+def test_forwarded_review_threat_is_not_the_customers():
+    th = thread("Agar service late hui toh main Google pe 1 star review dunga - ye forward aaya",
+                "Dzire ki service Saturday dopahar mein karwani hai")
+    th["messages"][0]["type"] = "forwarded"
+    [o] = Harness(ok()).run(th)
+    assert o["escalation"]["escalate"] is False and o["mood"] == "neutral"

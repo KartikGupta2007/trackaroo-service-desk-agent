@@ -10,7 +10,7 @@ from service_desk.dates import read_slot
 from service_desk.extraction import ESCALATIONS, InvalidOutput, build_messages, parse_output
 from service_desk.llm import LLMError, Usage
 from service_desk.rules import (LEGAL_RE, INJECTION_RE, find_reg, has_letters, is_quote_of, norm_reg,
-                                parse_date, resolve_vehicle, urgency, vehicle_matches)
+                                parse_date, public_review_threat, resolve_vehicle, urgency, vehicle_matches)
 
 log = logging.getLogger(__name__)
 
@@ -50,9 +50,11 @@ async def _extract(thread, customer, now, llm, usage, deadline):
         return None, f"{type(e).__name__}: {e}"
 
 
-def _escalation_reason(out, customer_text):
+def _escalation_reason(out, customer_text, review_threat):
     """Highest-priority reason (legal > safety > angry); regex and flags back up the model's choice."""
     reasons = {out["escalation_reason"]} if out else set()
+    if review_threat:
+        reasons.add("angry")
     if LEGAL_RE.search(customer_text):
         reasons.add("legal_threat")
     if out and out["unsafe"]:
@@ -62,8 +64,10 @@ def _escalation_reason(out, customer_text):
     return next((r for r in ESCALATIONS if r in reasons), "none")
 
 
-def _mood(out, customer_text):
-    """The model's mood, except that positive needs verbatim customer words (not emoji) behind it."""
+def _mood(out, customer_text, review_threat):
+    """The model's mood, except: a public-review threat is angry, and positive needs verbatim words."""
+    if review_threat:
+        return "angry"
     mood = out["mood"] if out else "neutral"
     words = out and out["positive_words"]
     if mood == "positive" and not (words and has_letters(words) and is_quote_of(words, customer_text)):
@@ -85,6 +89,8 @@ async def process_thread(thread, tools, llm, settings):
     now = datetime.fromisoformat(thread["now"])
     today = now.date()
     customer_text = "\n".join(m["text"] for m in thread["messages"] if m["sender"] == "customer")
+    review_threat = public_review_threat(
+        [m["text"] for m in thread["messages"] if m["sender"] == "customer" and m["type"] != "forwarded"])
     text_reg = find_reg(customer_text)
     usage = Usage()
 
@@ -100,7 +106,7 @@ async def process_thread(thread, tools, llm, settings):
     customer_slot = read_slot(thread, now)
     hold = bool(out and out["intent_ambiguous"]) or vehicle_ambiguous  # never book while anything is unclear
     slot = resolve_slot(out, intent, customer_slot, now, settings.booking_start, settings.booking_end, hold=hold)
-    reason = _escalation_reason(out, customer_text)
+    reason = _escalation_reason(out, customer_text, review_threat)
     escalate = reason != "none"
     insurance_expiry = parse_date(vehicle.get("insurance_expiry")) if vehicle and intent == "insurance_renewal" else None
     interest = out["lead_interest"] if out else "none"
@@ -120,7 +126,8 @@ async def process_thread(thread, tools, llm, settings):
                          "tokens": usage.prompt_tokens + usage.completion_tokens,
                          "latency_ms": round((time.monotonic() - t0) * 1000), "llm_error": llm_error,
                          "booking": booking.status, "slot_note": slot.note, "slot_source": customer_slot.source,
-                         "ticket_failed": booking.failed, "needs_human": needs_human}))
+                         "review_threat": review_threat, "ticket_failed": booking.failed,
+                         "needs_human": needs_human}))
     return {
         "thread_id": thread["thread_id"],
         "customer_id": customer_id,
@@ -130,7 +137,7 @@ async def process_thread(thread, tools, llm, settings):
         "urgency": urgency(today, [slot.requested_date, parse_date(out and out["deadline_date"]), insurance_expiry],
                            this_week=bool(out and out["this_week"]), stuck=bool(out and out["car_stuck"]),
                            escalate=escalate),
-        "mood": _mood(out, customer_text),
+        "mood": _mood(out, customer_text, review_threat),
         "requested_slot": slot.requested,
         "booking": {"status": booking.status, "slot_id": booking.slot_id, "ticket_id": booking.ticket_id},
         "escalation": {"escalate": escalate, "reason": reason},

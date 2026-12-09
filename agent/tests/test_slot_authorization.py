@@ -154,3 +154,10 @@ def test_unidentified_vehicle_never_books():
     [o] = Harness(ok(vehicle_model=None)).run(thread(phone=c["phones"][0]))
     assert_not_booked(o)
     assert o["needs_human"] is True
+
+
+def test_repair_instruction_never_books_the_dealers_slot():
+    turns = [("c", "Service ke baad engine light on hai"), ("d", "Ma'am kal subah le aaiye, check kar lenge"),
+             ("c", "KYUN LAAUN? ghar se le jao aur theek karke wapas do")]
+    o = run(turns, "2027-01-14", "morning", intent="pickup_drop")  # the model reads the offer as accepted
+    assert_not_booked(o)
