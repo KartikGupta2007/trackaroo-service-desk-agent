@@ -101,7 +101,12 @@ def _summary(intent, vehicle, issue, slot_id, reason):
             f"requested_slot={slot_id or '-'}; escalate={reason}")
 
 
-async def process_thread(thread, tools, llm, settings):
+async def process_thread(thread, tools, llm, settings, trace=None):
+    """One thread in, one ticket out.
+
+    trace: optional dict the cockpit passes to record how this ticket was decided (lookups, the model's
+    problems, slot evidence, guard notes). It never changes the ticket; /process does not pass it.
+    """
     t0 = time.monotonic()
     deadline = t0 + settings.thread_budget_s
     soft_deadline = deadline - settings.ticket_reserve_s  # lookups + LLM leave room for create_ticket
@@ -114,9 +119,11 @@ async def process_thread(thread, tools, llm, settings):
     usage = Usage()
 
     customer = await _lookup_by_phone(thread, tools, soft_deadline)
+    found_by = "phone" if customer else None
     out, llm_error = await _extract(thread, customer, now, llm, usage, soft_deadline)
     if customer is None:
         customer = await _lookup_fallback(out, text_reg, tools, soft_deadline)
+        found_by = "car_number_or_name" if customer else "not_found"
 
     reg = (norm_reg(out["vehicle_reg"]) if out else None) or text_reg
     vehicle, vehicle_ambiguous = resolve_vehicle(customer, reg, out and out["vehicle_model"])
@@ -150,7 +157,7 @@ async def process_thread(thread, tools, llm, settings):
                          "slot_source": customer_slot.source,
                          "review_threat": review_threat, "ticket_failed": booking.failed,
                          "needs_human": needs_human}))
-    return {
+    ticket = {
         "thread_id": thread["thread_id"],
         "customer_id": customer_id,
         "intent": intent,
@@ -169,3 +176,13 @@ async def process_thread(thread, tools, llm, settings):
         "usage": {"llm_calls": usage.llm_calls, "prompt_tokens": usage.prompt_tokens,
                   "completion_tokens": usage.completion_tokens},
     }
+    if trace is not None:
+        trace.update({
+            "customer_found_by": found_by, "model_problem": llm_error, "noise": noise,
+            "model_unsure": bool(out and out["intent_ambiguous"]), "vehicle_unclear": vehicle_ambiguous,
+            "slot_source": customer_slot.source, "slot_problem": customer_slot.problem, "slot_note": slot.note,
+            "slot_dates": sorted(d.isoformat() for d in customer_slot.dates),
+            "slot_windows": sorted(customer_slot.windows), "review_threat": review_threat,
+            "model_said_unsafe": bool(out and out["unsafe"]), "model_said_injection": bool(out and out["injection"]),
+            "ticket_failed": booking.failed, "latency_ms": round((time.monotonic() - t0) * 1000)})
+    return ticket

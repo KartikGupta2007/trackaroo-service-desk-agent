@@ -3,12 +3,14 @@
 Run: uvicorn service_desk.app:app --port 8000   (from the agent/ directory)
 """
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from service_desk.cockpit_api import build_router
+from service_desk.cockpit_store import CockpitStore
 from service_desk.config import Settings
 from service_desk.extraction import PROMPT_SHA256
 from service_desk.llm_client import GroqClient
@@ -28,12 +30,27 @@ _processing = 0  # /process requests in flight; drafts never use the model while
 async def lifespan(app):
     app.state.tools = ToolsClient(settings.mock_tools_url)
     app.state.llm = GroqClient.from_settings(settings)  # fails fast on a wrong LLM_PROVIDER
+    app.state.store = CockpitStore(settings.cockpit_db_path)
+    if settings.cockpit_seed_demo:
+        logging.getLogger(__name__).info("cockpit: %d demo examples loaded", app.state.store.seed_demo_examples())
     yield
+    app.state.store.close()
     await app.state.tools.aclose()
     await app.state.llm.aclose()
 
 
 app = FastAPI(title="Service desk agent", lifespan=lifespan)
+
+
+@contextmanager
+def _cockpit_run():
+    """Marks a cockpit live run as processing, like /process, so drafts leave the model to it."""
+    global _processing
+    _processing += 1
+    try:
+        yield
+    finally:
+        _processing -= 1
 
 
 def thread_error(thread):
@@ -51,7 +68,8 @@ def thread_error(thread):
     return None
 
 
-@app.api_route("/healthz", methods=["GET", "HEAD"])
+@app.get("/healthz")
+@app.head("/healthz", include_in_schema=False)
 async def liveness():
     """Liveness for uptime monitors and platform health checks: no model, tool or quota use, no config."""
     return {"status": "ok"}
@@ -101,3 +119,7 @@ async def suggest(request: Request):
                             headers={"Retry-After": str(int(wait + 0.999))})
     return await suggest_reply(body["thread"], body["ticket"], request.app.state.llm, drafts, settings,
                                busy=_processing > 0)
+
+
+app.include_router(build_router(settings, drafts, busy=lambda: _processing > 0, running=_cockpit_run,
+                                thread_error=thread_error))

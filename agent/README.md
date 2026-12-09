@@ -20,6 +20,34 @@ creates or changes a ticket, and `/process` never calls it.
   when the daily draft token cap is spent; they never wait on a 429. Over the per-minute cap the endpoint
   returns 429 with `Retry-After`.
 
+## Advisor cockpit API (`/cockpit/...`)
+Storage and endpoints for the advisor cockpit UI. `POST /process` is not changed by any of it.
+- **Storage:** SQLite (`COCKPIT_DB_PATH`). The agent's ticket is stored once and never changed. Advisor notes,
+  field changes, handovers and reply saves go in an append-only activity log beside it. Each conversation has
+  one reply draft.
+- **Hosting:** on Render the disk is ephemeral. The database is lost on every redeploy or restart. The demo
+  examples are loaded again at startup, but advisor work saved on the server is gone.
+- **Demo examples:** at startup the 60 conversations from `eval/runs/dev60-backend-checkpoint` load as
+  "Saved example". They come from the bundle `service_desk/demo_data/`, rebuilt with
+  `scripts/build_cockpit_seed.py`. Loading them makes no model or tool calls, and they carry no gold labels.
+  Their "how we decided" record was not kept in that run, so the cockpit says so. It shows only the agent's
+  answers and the sales words it quoted.
+- **Gating:** live runs and AI reply suggestions spend the Groq key. They need `COCKPIT_ACCESS_TOKEN`, sent as
+  `Authorization: Bearer <token>`, and live runs have a daily cap. Visitors without it can still browse, add
+  notes and get simple (template) replies, which spend no tokens.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /cockpit/access` | which live features are on for this caller; live runs left today |
+| `GET /cockpit/tickets?status=open\|all\|to_review\|taken\|with_manager\|done&attention=legal\|safety\|upset\|check\|any&how_soon=high\|medium\|low&origin=&q=` | the queue: legal, unsafe, upset and please-check first, then Urgent / Soon / No rush, oldest first; plus counts |
+| `GET /cockpit/tickets/{id}` | the chat with highlights, plain fields, advisor changes, "how we decided", notes, history, the reply, `agent_ticket` (as returned) and `current_ticket` (with changes) |
+| `POST /cockpit/tickets/{id}/notes` | `{advisor, text}` |
+| `POST /cockpit/tickets/{id}/status` | `{advisor, status: to_review\|taken\|with_manager\|done, note?}`: take it, pass to manager, mark done |
+| `POST /cockpit/tickets/{id}/changes` | `{advisor, field, value, reason?}` for topic, problem area, how soon, mood, needs manager, sales chance, day and time asked. Bookings can't be changed; add a note instead |
+| `POST /cockpit/tickets/{id}/reply/suggestion` | `{advisor, replace?}`: a reply to review; it never overwrites a saved reply unless `replace` is set |
+| `PUT /cockpit/tickets/{id}/reply` | `{advisor, text, status: draft\|reviewed\|copied}`: review and copy, never send |
+| `POST /cockpit/threads` | gated live run: process a new thread and store it with what was recorded while deciding |
+
 ## Layout
 | Path | Responsibility |
 |---|---|
@@ -35,6 +63,10 @@ creates or changes a ticket, and `/process` never calls it.
 | `service_desk/booking.py` | Slot authorization (model and `dates` must agree) and the one-ticket-per-thread invariant |
 | `service_desk/llm_client.py` | Groq client: 429 vs auth vs 5xx handling, header-driven pacing |
 | `service_desk/tools_client.py` | Mock-tools client with retries inside a deadline |
+| `service_desk/cockpit_store.py` | Cockpit SQLite storage: conversations, advisor activity, reply drafts, demo seeding |
+| `service_desk/cockpit_view.py` | Plain-word labels, queue order, advisor changes on top of the agent ticket, highlights |
+| `service_desk/cockpit_api.py` | `/cockpit/...` routes, access token and live-run cap |
+| `service_desk/demo_data/` | Saved dev examples for the cockpit (built by `scripts/build_cockpit_seed.py`) |
 | `service_desk/reply_drafts.py` | `/suggest_reply`: grounded drafts, the deterministic draft guard, templates, draft quota |
 | `tests/` | Unit tests: `harness.py` runs the mock tools in-process and scripts Groq; `test_live.py` is opt-in |
 
@@ -51,6 +83,10 @@ creates or changes a ticket, and `/process` never calls it.
 | `SUGGEST_DAILY_TOKENS` | `20000` | model tokens per rolling 24 h for drafts (10% of Groq's free 200K/day); then templates |
 | `SUGGEST_MIN_WINDOW_TOKENS` | `3000` | no draft model call when the provider's minute window has less left |
 | `SUGGEST_MAX_TOKENS` | `400` | completion cap per draft |
+| `COCKPIT_DB_PATH` | `<tmp>/service-desk-cockpit.sqlite3` | cockpit SQLite file (ephemeral on Render) |
+| `COCKPIT_SEED_DEMO` | `1` | load the saved dev examples at startup |
+| `COCKPIT_ACCESS_TOKEN` | (empty) | turns on live runs and AI suggestions in the cockpit; empty = off |
+| `COCKPIT_LIVE_RUNS_PER_DAY` | `20` | cap on cockpit live runs per rolling 24 h |
 
 ## Setup and run (from the repo root)
 Create `.env` in the repo root (it is gitignored; keep it `chmod 600`):

@@ -111,14 +111,15 @@ class Harness:
             llm = GroqClient("openai/gpt-oss-120b", self.key, transport=httpx.MockTransport(groq), sleep=sleep)
         return ToolsClient("http://mock-tools", transport=ToolsTransport(), **self.tools_kw), llm
 
-    def run(self, th, n=1, concurrent=False, budget_s=None):
+    def run(self, th, n=1, concurrent=False, budget_s=None, trace=None):
         """Process th n times (sequentially or concurrently); every ticket must be schema-valid."""
         settings = TEST_SETTINGS if budget_s is None else replace(TEST_SETTINGS, thread_budget_s=budget_s)
 
         async def main():
             tools, llm = self._clients()
             try:
-                jobs = [process_thread(th, tools, llm, settings) for _ in range(n)]
+                jobs = [process_thread(th, tools, llm, settings, **({} if trace is None else {"trace": trace}))
+                        for _ in range(n)]
                 return await asyncio.gather(*jobs) if concurrent else [await j for j in jobs]
             finally:
                 await tools.aclose()

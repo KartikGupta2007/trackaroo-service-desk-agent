@@ -221,7 +221,9 @@ def build_messages(thread, f, lang):
     return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
 
 
-def _skip_reason(llm, budget, settings, busy):
+def _skip_reason(llm, budget, settings, busy, model_allowed):
+    if not model_allowed:
+        return "skipped the model: live suggestions need advisor access"
     if busy:
         return "skipped the model: /process is running and has priority"
     if budget.tokens_left() < settings.suggest_max_tokens * 3:
@@ -232,15 +234,18 @@ def _skip_reason(llm, budget, settings, busy):
     return None
 
 
-async def suggest_reply(thread, ticket, llm, budget, settings, busy=False):
-    """One advisor-reviewed draft. Never sends anything and never touches tickets or slots."""
+async def suggest_reply(thread, ticket, llm, budget, settings, busy=False, model_allowed=True):
+    """One advisor-reviewed draft. Never sends anything and never touches tickets or slots.
+
+    model_allowed=False gives the template only (cockpit visitors without access spend no tokens).
+    """
     f = facts(ticket)
     customer_text = " ".join(m["text"] for m in thread["messages"] if m["sender"] == "customer")
     dealer_text = " ".join(m["text"] for m in thread["messages"] if m["sender"] != "customer")
     lang = language(customer_text)
     today = datetime.fromisoformat(thread["now"]).date()
     usage, draft = Usage(), None
-    reason = _skip_reason(llm, budget, settings, busy)
+    reason = _skip_reason(llm, budget, settings, busy, model_allowed)
     if reason is None:
         try:
             raw = await llm.chat_json(build_messages(thread, f, lang), usage, time.monotonic() + 20,
