@@ -60,10 +60,14 @@ def thread_error(thread):
     """Why the body is not a usable thread, or None. Checks only what the pipeline relies on."""
     if not isinstance(thread, dict) or not _THREAD_KEYS <= thread.keys():
         return "thread needs " + ", ".join(sorted(_THREAD_KEYS))
+    if not all(isinstance(thread[k], str) for k in ("thread_id", "dealership", "now")):
+        return "thread_id, dealership and now must be strings"
     msgs = thread["messages"]
     if not isinstance(msgs, list) or not msgs or not all(isinstance(m, dict) and _MESSAGE_KEYS <= m.keys()
                                                          for m in msgs):
         return "messages must be a non-empty list of objects with " + ", ".join(sorted(_MESSAGE_KEYS))
+    if not all(isinstance(m[k], str) for m in msgs for k in _MESSAGE_KEYS):
+        return "every message field must be a string"
     try:
         datetime.fromisoformat(thread["now"])
     except (TypeError, ValueError):

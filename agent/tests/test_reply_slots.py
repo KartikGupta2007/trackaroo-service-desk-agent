@@ -4,6 +4,7 @@ full without the check saying so."""
 import asyncio
 import copy
 import json
+import time
 from datetime import date, datetime
 
 import httpx
@@ -13,7 +14,7 @@ from harness import mock, ok, thread as customer_thread
 from service_desk import app as app_module
 from service_desk.config import Settings
 from service_desk.reply_drafts import DraftBudget, draft_problems, suggest_reply, template
-from service_desk.slot_offers import nearest_open
+from service_desk.slot_offers import HOURS, check_slots, nearest_open
 from service_desk.tools_client import ToolsClient
 from test_cockpit_api import TOKEN, Cockpit
 from test_reply_drafts import Model, says, ticket
@@ -220,3 +221,53 @@ def test_public_suggest_reply_offers_checked_slots_and_reserves_nothing(monkeypa
     assert body["slot_check"]["asked"] == "full" and len(body["slot_check"]["offers"]) == 2
     assert body["review_required"] is True and body["auto_send"] is False
     assert json.dumps(body).count("create_ticket") == 0 and {p for _, p, _ in tools.requests} == {"/slot_availability"}
+
+
+class SlowTools:
+    """Answers the listed days at once; every other day answers only at the deadline, as a failed check."""
+
+    def __init__(self, answers):
+        self.answers, self.asked, self.cancelled = answers, [], []
+
+    async def day_slots(self, day, deadline):
+        self.asked.append(day)
+        if day in self.answers:
+            return self.answers[day]
+        try:
+            await asyncio.sleep(max(0.0, deadline - time.monotonic()))
+        except asyncio.CancelledError:
+            self.cancelled.append(day)
+            raise
+        return None
+
+
+def _day(*open_windows):
+    return {w: {"window": w, "available": w in open_windows} for w in HOURS}
+
+
+def _check(tools, asked, budget_s=10):
+    t0 = time.monotonic()
+    out = asyncio.run(check_slots(tools, asked, datetime(2027, 1, 13, 9), time.monotonic() + budget_s, "live"))
+    return out, time.monotonic() - t0
+
+
+def test_slot_check_asks_every_day_at_once_and_stops_when_the_two_nearest_are_known():
+    tools = SlowTools({"2027-01-16": _day("afternoon"), "2027-01-15": _day("evening")})
+    out, took = _check(tools, SAT_MORNING)
+    offers = [{"date": "2027-01-16", "window": "afternoon"}, {"date": "2027-01-15", "window": "evening"}]
+    assert out == {"source": "live", "asked": "full", "offers": offers, "complete": True}
+    assert took < 1 and len(tools.asked) == 11  # Wed 13 to Sat 23, together; nothing before today
+    assert sorted(tools.cancelled) == sorted(set(tools.asked) - set(tools.answers))
+
+
+def test_slot_check_stops_at_once_when_the_asked_slot_is_open():
+    tools = SlowTools({"2027-01-16": _day("morning")})
+    out, took = _check(tools, SAT_MORNING)
+    assert out == {"source": "live", "asked": "open", "offers": [], "complete": True}
+    assert took < 1 and len(tools.cancelled) == 10
+
+
+def test_a_nearer_day_still_unanswered_is_never_skipped():
+    tools = SlowTools({"2027-01-18": _day("morning", "afternoon")})  # Mon answers open; Sat itself never answers
+    out, _ = _check(tools, SAT_MORNING, budget_s=0.2)
+    assert out == {"source": "live", "asked": "unknown", "offers": [], "complete": False}

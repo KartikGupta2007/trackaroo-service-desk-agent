@@ -211,8 +211,9 @@ def ticket_error(ticket, thread):
             return "a booked ticket needs booking.slot_id and requested_slot"
         if slot is not None and (slot["window"] not in _WINDOWS or not isinstance(slot["date"], str)):
             return "ticket.requested_slot is not valid"
-        if slot is not None:
-            date.fromisoformat(slot["date"])
+        today = datetime.fromisoformat(thread["now"]).date()
+        if slot is not None and abs((date.fromisoformat(slot["date"]) - today).days) > 366:
+            return "ticket.requested_slot.date must be within a year of thread.now"
         if lead["interest"] not in (*_INTEREST, "none") or not isinstance(ticket["booking"]["ticket_id"], (str, type(None))):
             return "ticket.sales_lead or ticket.booking.ticket_id is not valid"
         if not isinstance(ticket.get("vehicle") or {}, dict):

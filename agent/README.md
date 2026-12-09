@@ -70,7 +70,7 @@ Storage and endpoints for the advisor cockpit UI. `POST /process` is not changed
 | `service_desk/quotes.py` | Checks that words the model quotes are really the customer's |
 | `service_desk/dates.py` | Reads the customer's requested date/window from the thread, deterministically; prompt calendar |
 | `service_desk/booking.py` | Slot authorization (model and `dates` must agree) and the one-ticket-per-thread invariant |
-| `service_desk/llm_client.py` | Groq client: 429 vs auth vs 5xx handling, header-driven pacing |
+| `service_desk/llm_client.py` | Groq client: 429 vs auth vs 5xx handling, header-driven pacing, one call at a time |
 | `service_desk/tools_client.py` | Mock-tools client with retries inside a deadline |
 | `service_desk/cockpit_store.py` | Cockpit SQLite storage: conversations, advisor activity, reply drafts, demo seeding |
 | `service_desk/cockpit_view.py` | Plain-word labels, queue order, advisor changes on top of the agent ticket, highlights |

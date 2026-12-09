@@ -1,12 +1,15 @@
 """HTTP layer: input validation and a /health that never leaks the API key."""
 import asyncio
+import copy
 
 import httpx
 import pytest
 
 from service_desk import app as app_module
 from service_desk.config import Settings
+from service_desk.reply_drafts import ticket_error
 from harness import thread
+from test_reply_drafts import ticket
 
 
 def call(method, path, **kw):
@@ -46,6 +49,33 @@ def test_thread_error_checks_now_and_messages():
     assert app_module.thread_error(good) is None
     assert "now" in app_module.thread_error({**good, "now": "next tuesday"})
     assert "messages" in app_module.thread_error({**good, "messages": [{"text": "hi"}]})
+
+
+def _with(th, path, value):
+    th = copy.deepcopy(th)
+    *parents, key = path
+    target = th
+    for k in parents:
+        target = target[k]
+    target[key] = value
+    return th
+
+
+@pytest.mark.parametrize("path,value", [(("messages", 0, "text"), None), (("messages", 0, "ts"), 1736990000),
+                                        (("messages", 0, "sender"), None), (("thread_id",), 7),
+                                        (("dealership",), None), (("now",), 20270113)])
+def test_wrong_field_types_get_422_not_500(path, value):
+    r = call("POST", "/process", json=_with(thread(), path, value))
+    assert r.status_code == 422 and "string" in r.json()["error"]
+
+
+@pytest.mark.parametrize("day", ["9999-12-30", "0001-01-02", "2029-01-16"])
+def test_suggest_reply_rejects_slot_dates_far_from_the_thread(day):
+    th = thread()
+    tk = ticket("awaiting_customer", {"date": day, "window": "morning"})
+    r = call("POST", "/suggest_reply", json={"thread": th, "ticket": tk})
+    assert r.status_code == 422 and "within a year" in r.json()["error"]
+    assert ticket_error(ticket("awaiting_customer", {"date": "2027-12-30", "window": "morning"}), th) is None
 
 
 def test_settings_from_env_treats_empty_as_default():

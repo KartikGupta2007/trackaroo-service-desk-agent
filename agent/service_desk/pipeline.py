@@ -152,6 +152,7 @@ async def process_thread(thread, tools, llm, settings, trace=None):
     needs_human = bool(out is None or ambiguous or slot.unclear or booking.failed)
     log.info(json.dumps({"thread_id": thread["thread_id"], "llm_calls": usage.llm_calls,
                          "tokens": usage.prompt_tokens + usage.completion_tokens,
+                         "reasoning_tokens": usage.reasoning_tokens,
                          "latency_ms": round((time.monotonic() - t0) * 1000), "llm_error": llm_error,
                          "intent": intent, "noise": noise, "booking": booking.status, "slot_note": slot.note,
                          "slot_source": customer_slot.source,

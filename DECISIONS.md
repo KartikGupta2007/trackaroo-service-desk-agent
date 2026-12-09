@@ -14,7 +14,9 @@ on every retry, the agent cannot confirm a ticket. It returns a schema-valid tic
 ## Rate limits
 - **429:** the client waits for `retry-after`, else backs off, while the 100 s thread budget allows. Then it falls back
   to a rules-only ticket with `needs_human`. **401/403:** no retry. **5xx:** one retry.
-- **Pacing:** the client reads Groq's remaining-token headers and waits for the minute window, not a 429 (p95 45.6 s).
+- **Pacing:** the client reads Groq's remaining-token headers and waits, instead of spending a request on a 429.
+  The checkpoint run waited for the whole minute window (p95 45.6 s). It now waits only for the tokens it is short
+  of (the window refills steadily) and sends one model call at a time. Not re-measured, to keep the frozen numbers.
 - **`/suggest_reply`** has its own caps (6/min, 20K tokens/day). It never calls the model while `/process` runs.
 - **200 hidden threads on one free key** (limits: 30 RPM, 1K RPD, 8K TPM, 200K TPD; measured 1,763 tokens and 1 call
   per thread). Requests are fine. Tokens per minute allow about 4.5 threads/min, so 200 threads take 45 min or more.

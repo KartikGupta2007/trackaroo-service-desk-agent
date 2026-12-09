@@ -13,7 +13,7 @@ from datetime import date, timedelta
 from service_desk.dates import slot_in_past
 
 HOURS = {"morning": 10, "afternoon": 14, "evening": 18}  # middle of each window, to rank by distance
-RINGS = (2, 7)  # days either side of the asked day: check close days first, wider only if needed
+RADIUS = 7  # days either side of the asked day that may be offered
 
 
 def _distance(day, window, asked_day, asked_window):
@@ -57,17 +57,24 @@ async def check_slots(tools, asked, now, deadline, source):
      "offers": [{"date", "window"}, ...], "complete": False when a failed check cut the search short}
     """
     asked_day, asked_window = date.fromisoformat(asked["date"]), asked["window"]
-    seen = {}  # day -> {window: slot} | "closed_sunday" | "out_of_range" | None (check failed)
-    offers, blocked = [], False
-    for radius in RINGS:
-        days = [d for d in (asked_day + timedelta(k) for k in range(-radius, radius + 1))
-                if d not in seen and d >= now.date()]
-        for d, result in zip(days, await asyncio.gather(*(tools.day_slots(d.isoformat(), deadline) for d in days))):
-            seen[d] = result
-        offers, blocked = nearest_open(seen, asked_day, asked_window, now)
-        if len(offers) == 2 or blocked:
-            break
+    days = [d for d in (asked_day + timedelta(k) for k in range(-RADIUS, RADIUS + 1)) if d >= now.date()]
+    # day -> {window: slot} | "closed_sunday" | "out_of_range" | None (not answered yet, or check failed)
+    seen = dict.fromkeys(days)
+    tasks = {asyncio.create_task(tools.day_slots(d.isoformat(), deadline)): d for d in days}
+    pending = set(tasks)
+    try:  # all days at once; stop as soon as nothing still pending could change the answer
+        while pending:
+            done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+            for task in done:
+                seen[tasks[task]] = task.result()
+            if (len(nearest_open(seen, asked_day, asked_window, now)[0]) == 2
+                    or asked_status(seen, asked_day, asked_window, now) == "open"):
+                break
+    finally:
+        for task in pending:
+            task.cancel()
+    offers, blocked = nearest_open(seen, asked_day, asked_window, now)
     status = asked_status(seen, asked_day, asked_window, now)
     if status == "open":
-        offers = []  # the asked slot itself is free: offer it, nothing else
+        offers, blocked = [], False  # the asked slot itself is free: offer it, nothing else to search
     return {"source": source, "asked": status, "offers": offers, "complete": not blocked}
