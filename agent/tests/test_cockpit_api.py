@@ -360,6 +360,7 @@ def _get(path):
 def test_pages_are_served(path, needle):
     r = _get(path)
     assert r.status_code == 200 and needle in r.text
+    assert r.headers["cache-control"] == "no-cache"  # a redeploy never pairs an old page with a new script
 
 
 @pytest.mark.parametrize("path", ["/process", "/suggest_reply"])

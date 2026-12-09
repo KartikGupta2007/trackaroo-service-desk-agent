@@ -24,10 +24,14 @@ const WINDOWS = [["morning", "Morning"], ["afternoon", "Afternoon"], ["evening",
 
 // The board: one big box per severity, most serious on the left. Inside each, chats sit on shelves by kind.
 const COLUMNS = [
-  { key: "now", title: "Act now", note: "Legal threats and cars that may be unsafe", levels: ["legal", "safety"] },
-  { key: "upset", title: "Upset customers", note: "Call them before the routine work", levels: ["upset"] },
-  { key: "check", title: "Please check", note: "The system was not sure. Check the job card", levels: ["check"] },
-  { key: "routine", title: "Routine", note: "Bookings, questions and sales chances", levels: ["none"] },
+  { key: "now", title: "Act now", note: "Legal threats and cars that may be unsafe", levels: ["legal", "safety"],
+    empty: "No legal threats or unsafe cars." },
+  { key: "upset", title: "Upset customers", note: "Call them before the routine work", levels: ["upset"],
+    empty: "No upset customers." },
+  { key: "check", title: "Please check", note: "The system was not sure. Check the job card", levels: ["check"],
+    empty: "Nothing to check." },
+  { key: "routine", title: "Routine", note: "Bookings, questions and sales chances", levels: ["none"],
+    empty: "No routine chats." },
 ];
 const KINDS = [["complaint", "Complaints"], ["sales", "Sales chances"], ["service", "Service"], ["question", "Questions"]];
 
@@ -108,7 +112,10 @@ function askName() {
 }
 
 function showName() {
-  $("#who-name").textContent = advisor() || "not set";
+  const name = advisor();
+  $("#who-btn").classList.toggle("needs-name", !name);
+  $("#who-btn").replaceChildren(...(name ? ["You: ", el("b", { id: "who-name", text: name })]
+    : [el("b", { id: "who-name", text: "Add your name" })]));
 }
 
 /** Every change carries the advisor's name; ask for it the first time. Returns the updated chat or null. */
@@ -210,15 +217,36 @@ function column(col, items) {
       shelves.length ? shelves.map(([key, label, list]) => el("div", { class: "shelf" },
         el("h3", { class: `shelf-title k-${key}-text` }, el("i", { class: `dot k-${key}` }), `${label} (${list.length})`),
         el("ol", { class: "cards" }, list.map(card))))
-        : el("p", { class: "column-empty", text: "Nothing here." })));
+        : el("p", { class: "column-empty", text: col.empty })));
+}
+
+function emptyBoard() {
+  const reset = (label, fn) => el("button", { type: "button", class: "btn primary", onclick: fn }, label);
+  let text = EMPTY[state.tab];
+  let action = null;
+  if (state.q) {
+    text = `No chat matches “${state.q}”. Try the car number, like KA 04 NW 8576, or the phone number.`;
+    action = reset("Clear search", () => { $("#search").value = ""; state.q = ""; loadQueue(); $("#search").focus(); });
+  } else if (state.kind !== "all") {
+    text = "No chats of this kind in this list.";
+    action = reset("Show everything", () => document.querySelector('[data-kind="all"]').click());
+  }
+  return el("div", { class: "board-empty" }, el("p", { text }), action);
 }
 
 function drawBoard() {
   const items = state.items.filter(shows);
-  $("#board").replaceChildren(...COLUMNS.map((c) => column(c, items)));
+  for (const chip of document.querySelectorAll("[data-kind]")) {
+    const kind = chip.dataset.kind;
+    const n = kind === "all" ? state.items.length : state.items.filter((i) => kind === "sales"
+      ? Boolean(i.sales_chance) || i.kind.key === "sales" : i.kind.key === kind).length;
+    chip.querySelector("b").textContent = n;
+  }
+  $("#board").classList.toggle("is-empty", items.length === 0);
+  $("#board").replaceChildren(...(items.length ? COLUMNS.map((c) => column(c, items)) : [emptyBoard()]));
   const n = items.length;
   $("#queue-hint").textContent = state.q
-    ? (n ? `${n} found for “${state.q}”.` : `No chat matches “${state.q}”. Try the car number or the phone number.`)
+    ? (n ? `${n} found for “${state.q}”.` : "")
     : (n ? `${n} chats. Start with the box on the left.` : EMPTY[state.tab]);
 }
 
@@ -243,6 +271,7 @@ async function loadQueue() {
 // ---- one chat: its own page, the board comes back with "Back" ----
 
 async function openChat(id) {
+  document.body.classList.toggle("on-ticket", Boolean(id));
   $("#board-view").hidden = Boolean(id);
   $("#detail").hidden = !id;
   if (!id) {
@@ -483,13 +512,15 @@ function replyBox(d) {
     const get = el("button", { type: "button", class: "btn primary" }, "Get a suggested reply");
     get.addEventListener("click", () => suggest(d, false, get));
     box.append(get, el("p", { class: "hint", text: state.access.ai_suggestions
-      ? "Munshi writes it with AI from this chat and the job card."
-      : "AI replies are off, so you get a simple reply made from the job card." }));
+      ? "Munshi writes it with AI from this chat and the job card, and checks open slots first."
+      : "AI replies are off, so you get a simple reply made from the job card. Open slots are checked first." }),
+    !advisor() && el("p", { class: "hint", text: "Add your name (top right) and a reply will be ready each time you open a chat." }));
     return box;
   }
   const text = el("textarea", { id: "reply-text", "aria-label": "Reply text", maxlength: 2000, value: r.text });
   const checked = el("input", { type: "checkbox", checked: r.status !== "draft" });
-  const copy = el("button", { type: "button", class: "btn primary", disabled: r.status === "draft" }, "Copy reply");
+  const copy = el("button", { type: "button", class: "btn primary", disabled: r.status === "draft" },
+    r.status === "copied" ? "Copy again" : "Copy reply");
   text.addEventListener("input", () => { checked.checked = false; copy.disabled = true; });
   checked.addEventListener("change", async () => {
     copy.disabled = true;
@@ -509,7 +540,9 @@ function replyBox(d) {
   const why = state.suggestion?.why_simple;
   box.append(
     el("p", { class: "reply-meta" }, el("span", { class: `reply-status st-${r.status}`, text: r.status_label }),
-      ` Started from: ${r.started_from}. Last saved by ${r.updated_by}, ${when(r.updated_at)}.`),
+      el("span", { class: `from-tag ${r.started_from === "AI suggestion" ? "ai" : ""}`, text: r.started_from }),
+      ` Last saved by ${r.updated_by}, ${when(r.updated_at)}.`),
+    r.status === "copied" && el("p", { class: "reply-done", text: "Copied. Paste it in WhatsApp and send it yourself." }),
     why && el("p", { class: "reply-why", text: `Simple reply because ${why}.` }),
     slotsPanel(r.open_slots),
     text,
@@ -671,6 +704,7 @@ async function refreshAccess() {
 
 function setup() {
   showName();
+  $("#search").value = ""; // the browser may restore old text that the list is not filtered by
   for (const tab of document.querySelectorAll("[data-tab]")) {
     tab.addEventListener("click", () => {
       state.tab = tab.dataset.tab;
@@ -720,6 +754,11 @@ function setup() {
     if (state.detail) render(false);
   });
   window.addEventListener("hashchange", () => openChat(Number(location.hash.slice(1)) || null));
+  document.addEventListener("keydown", (e) => { // Esc leaves a chat; inside a text box it only leaves the box
+    if (e.key !== "Escape" || !state.selected || document.querySelector("dialog[open]")) return;
+    if (e.target.matches("input, textarea, select")) e.target.blur();
+    else location.hash = "";
+  });
   setInterval(() => { if (!document.hidden && !state.selected) loadQueue(); }, 60000); // others' changes within a minute
 }
 

@@ -29,10 +29,22 @@ on every retry, the agent cannot confirm a ticket. It returns a schema-valid tic
 ## Tried and dropped
 - **Trusting the model's slot.** The baseline booked 4 slots nobody asked for. Now code reads the dates, and the model
   must agree with the customer's request or an accepted dealer offer. Since then: 0 unauthorized bookings.
-- **Checking slot availability first.** `create_ticket` is the authority; when the slot is full it returns 409.
+- **Checking slot availability before booking.** `create_ticket` is the authority; when the slot is full it returns
+  409. (Reply drafts do check availability, read-only, after the ticket exists: see below.)
 - **Model-only escalation for review threats.** It missed one in 3 runs; a regex backstop was added.
 - **"theek" / "kar do" as acceptance.** They also mean "fix it". Now only after one dealer offer, never after a repair word.
 - **Abstaining on spam and wrong numbers.** These now get a `noise` label instead.
+
+## Advisor desk and replies
+- **`/process` and `/suggest_reply` need no access code**, so graders can call the deployed URL. Only the cockpit's
+  token-spending actions (live runs, AI suggestions) need `COCKPIT_ACCESS_TOKEN`; live runs are capped per day.
+- **Replies are never sent.** The advisor ticks "I have read this reply" before Copy works. A model draft that names a
+  price, a date or a booking the ticket does not have is replaced by a template built from the ticket.
+- **Unbooked slots:** the draft checks availability with read-only `GET /slot_availability` and offers the two open
+  slots nearest the one asked for. It says "full" only when the check saw it full; if the check fails it says the
+  advisor will confirm. Saved examples are labelled as checked against the demo booking system as it is now.
+- **The 60 saved dev examples** are loaded at startup so the desk works without spending tokens. Their notes are lost
+  when the server restarts (Render's disk is not kept).
 
 ## Dev results and where it still fails
 `eval/runs/dev60-backend-checkpoint`: intent F1 0.961, field accuracy 0.928, **escalation recall 0.889**, lead recall

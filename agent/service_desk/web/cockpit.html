@@ -25,7 +25,7 @@
       <input type="search" id="search" placeholder="Search plate or phone" autocomplete="off">
     </label>
     <div class="who">
-      <button type="button" id="who-btn" class="bar-btn">You: <b id="who-name">not set</b></button>
+      <button type="button" id="who-btn" class="bar-btn">You: <b id="who-name"></b></button>
       <button type="button" id="access-btn" class="bar-btn">AI replies: <b id="access-state">off</b></button>
     </div>
   </header>
@@ -38,14 +38,14 @@
           <p class="queue-hint" id="queue-hint"></p>
         </div>
         <div class="kinds" role="group" aria-label="Show only">
-          <button type="button" data-kind="all" aria-pressed="true">Everything</button>
-          <button type="button" data-kind="service" aria-pressed="false"><i class="dot k-service"></i>Service</button>
-          <button type="button" data-kind="sales" aria-pressed="false"><i class="dot k-sales"></i>Sales chances</button>
-          <button type="button" data-kind="complaint" aria-pressed="false"><i class="dot k-complaint"></i>Complaints</button>
-          <button type="button" data-kind="question" aria-pressed="false"><i class="dot k-question"></i>Questions</button>
+          <button type="button" data-kind="all" aria-pressed="true">Everything <b></b></button>
+          <button type="button" data-kind="service" aria-pressed="false"><i class="dot k-service"></i>Service <b></b></button>
+          <button type="button" data-kind="sales" aria-pressed="false"><i class="dot k-sales"></i>Sales chances <b></b></button>
+          <button type="button" data-kind="complaint" aria-pressed="false"><i class="dot k-complaint"></i>Complaints <b></b></button>
+          <button type="button" data-kind="question" aria-pressed="false"><i class="dot k-question"></i>Questions <b></b></button>
         </div>
       </div>
-      <div class="board" id="board" aria-live="polite"></div>
+      <div class="board" id="board" aria-live="polite"><p class="board-loading">Loading chats…</p></div>
     </section>
     <section class="detail" id="detail" aria-label="Selected chat" hidden></section>
   </main>

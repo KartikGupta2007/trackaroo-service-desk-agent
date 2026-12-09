@@ -25,6 +25,8 @@ body { display: flex; flex-direction: column; }
   background: #fff; color: var(--ink); min-height: 40px;
 }
 .who { display: flex; gap: 0.25rem; margin-left: auto; }
+.bar-btn.needs-name { background: var(--hl-time); color: var(--ink); }
+.bar-btn.needs-name:hover { border-color: #fff; }
 
 .desk { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
@@ -43,6 +45,7 @@ body { display: flex; flex-direction: column; }
 }
 .kinds button:hover { border-color: var(--ballpoint); }
 .kinds button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; font-weight: 700; }
+.kinds b { font-variant-numeric: tabular-nums; font-family: var(--font-display); }
 .dot { display: inline-block; width: 0.7em; height: 0.7em; border-radius: 50%; flex: none; }
 .dot.k-service { background: var(--ballpoint); }
 .dot.k-sales { background: var(--green); }
@@ -50,6 +53,13 @@ body { display: flex; flex-direction: column; }
 .dot.k-question { background: #fff; border: 2px solid var(--slate); }
 
 .board { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
+.board.is-empty, .board:has(> .board-loading) { display: block; }
+.board-loading { color: var(--ink-soft); padding: 1rem 0; margin: 0; }
+.board-empty {
+  max-width: 36rem; margin: 2rem auto; padding: 1.5rem; text-align: center; background: var(--sheet);
+  border: 2px dashed var(--rule); border-radius: 12px; display: grid; gap: 1rem; justify-items: center;
+}
+.board-empty p { margin: 0; font-size: var(--step-1); }
 .column {
   display: flex; flex-direction: column; min-height: 0; background: var(--sheet);
   border: 2px solid var(--rule); border-radius: 12px; overflow: hidden;
@@ -180,6 +190,9 @@ mark.hl { color: inherit; border-radius: 2px; padding: 0 1px; }
 .reply-status.st-reviewed { background: var(--green-tint); color: var(--green); }
 .reply-status.st-copied { background: var(--green); color: #fff; }
 .reply-why { color: var(--ink-soft); }
+.from-tag { font-size: var(--step--1); font-weight: 700; padding: 0 0.5em; border-radius: 4px; margin: 0 0.4rem; background: var(--paper); color: var(--ink-soft); box-shadow: inset 0 0 0 1px var(--rule); }
+.from-tag.ai { background: var(--ballpoint-tint); color: var(--ballpoint); box-shadow: none; }
+.reply-done { margin: 0.5rem 0 0; font-weight: 700; color: var(--green); }
 .reply-check { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.6rem; font-weight: 500; cursor: pointer; }
 .reply-check input { width: 1.25rem; height: 1.25rem; accent-color: var(--green); }
 .reply-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
@@ -221,7 +234,7 @@ mark.hl { color: inherit; border-radius: 2px; padding: 0 1px; }
 .toast {
   position: fixed; left: 50%; bottom: 1.25rem; transform: translate(-50%, calc(100% + 2rem)); visibility: hidden;
   background: var(--ink); color: #fff; padding: 0.7rem 1.2rem; border-radius: 8px; font-weight: 500;
-  transition: transform 0.2s ease-out, visibility 0.2s; max-width: min(90vw, 36rem); z-index: 10;
+  transition: transform 0.2s ease-out, visibility 0.2s; width: max-content; max-width: min(90vw, 36rem); z-index: 10;
 }
 .toast.show { transform: translate(-50%, 0); visibility: visible; }
 .toast.error { background: var(--stamp); }
@@ -243,6 +256,7 @@ dialog label { display: grid; gap: 0.3rem; font-weight: 500; }
   .tabs { order: 3; width: 100%; overflow-x: auto; }
   .tabs button { white-space: nowrap; padding-inline: 0.7em; }
   .search { order: 4; max-width: none; }
+  .on-ticket .tabs, .on-ticket .search { display: none; } /* a chat page needs only "Back" */
   .board-view { padding: 0.75rem; }
   .kinds { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 0.2rem; }
   .kinds button { white-space: nowrap; }

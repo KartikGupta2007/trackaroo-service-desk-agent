@@ -126,6 +126,7 @@ async def suggest(request: Request):
 
 
 WEB_DIR = Path(__file__).with_name("web")
+_NO_CACHE = {"Cache-Control": "no-cache"}  # revalidate pages and assets, so a redeploy never mixes old and new
 
 
 class _Assets(StaticFiles):
@@ -140,13 +141,13 @@ app.mount("/assets", _Assets(directory=WEB_DIR / "assets"), name="assets")
 
 @app.get("/", include_in_schema=False)
 async def landing_page():
-    return FileResponse(WEB_DIR / "landing.html")
+    return FileResponse(WEB_DIR / "landing.html", headers=_NO_CACHE)
 
 
 @app.get("/app", include_in_schema=False)
 @app.get("/app/", include_in_schema=False)
 async def cockpit_page():
-    return FileResponse(WEB_DIR / "cockpit.html")
+    return FileResponse(WEB_DIR / "cockpit.html", headers=_NO_CACHE)
 
 
 app.include_router(build_router(settings, drafts, busy=lambda: _processing > 0, running=_cockpit_run,
