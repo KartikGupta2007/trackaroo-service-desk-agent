@@ -1,0 +1,522 @@
+mock-tools pid 22881 (FAILURE_RATE=0.15, delay 1000-3000 ms), agent pid 22882
+INFO:     Started server process [22881]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8081 (Press CTRL+C to quit)
+INFO:     Started server process [22882]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:54775 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54777 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54779 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54782 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54784 - "POST /admin/reset HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54788 - "GET /customer_lookup?phone=%2B918928043132 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:42:14,172 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918928043132 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:54788 - "GET /customer_lookup?phone=%2B918928043132 HTTP/1.1" 200 OK
+2026-12-09 11:42:16,895 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918928043132 "HTTP/1.1 200 OK"
+2026-12-09 11:42:19,525 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54788 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:42:22,106 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:42:22,107 service_desk.pipeline INFO {"thread_id": "D001", "llm_calls": 1, "tokens": 1560, "latency_ms": 9897, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:54786 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54788 - "GET /customer_lookup?phone=%2B917609194209 HTTP/1.1" 200 OK
+2026-12-09 11:42:23,799 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B917609194209 "HTTP/1.1 200 OK"
+2026-12-09 11:42:24,873 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54788 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:42:27,358 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:42:27,360 service_desk.pipeline INFO {"thread_id": "D002", "llm_calls": 1, "tokens": 1482, "latency_ms": 5235, "llm_error": null, "booking": "awaiting_customer", "ticket_failed": false, "needs_human": true}
+INFO:     127.0.0.1:54797 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54788 - "GET /customer_lookup?phone=%2B919325491695 HTTP/1.1" 200 OK
+2026-12-09 11:42:28,557 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919325491695 "HTTP/1.1 200 OK"
+2026-12-09 11:42:29,792 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54788 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:42:32,535 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:42:32,536 service_desk.pipeline INFO {"thread_id": "D003", "llm_calls": 1, "tokens": 1554, "latency_ms": 5169, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:54802 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54788 - "GET /customer_lookup?phone=%2B917362694554 HTTP/1.1" 200 OK
+2026-12-09 11:42:34,761 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B917362694554 "HTTP/1.1 200 OK"
+2026-12-09 11:42:36,025 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54788 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:42:38,479 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:42:38,480 service_desk.pipeline INFO {"thread_id": "D004", "llm_calls": 1, "tokens": 1632, "latency_ms": 5928, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:54805 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54788 - "GET /customer_lookup?phone=%2B916575243855 HTTP/1.1" 200 OK
+2026-12-09 11:42:40,012 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916575243855 "HTTP/1.1 200 OK"
+2026-12-09 11:42:41,381 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54788 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:42:43,615 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:42:43,617 service_desk.pipeline INFO {"thread_id": "D005", "llm_calls": 1, "tokens": 1681, "latency_ms": 5101, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": true}
+INFO:     127.0.0.1:54813 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54788 - "GET /customer_lookup?phone=%2B919000067890 HTTP/1.1" 404 Not Found
+2026-12-09 11:42:46,398 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919000067890 "HTTP/1.1 404 Not Found"
+2026-12-09 11:42:47,345 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54788 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:42:49,848 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:42:49,849 service_desk.pipeline INFO {"thread_id": "D006", "llm_calls": 1, "tokens": 1364, "latency_ms": 6216, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": true}
+INFO:     127.0.0.1:54824 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54788 - "GET /customer_lookup?phone=%2B917336097286 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:42:51,387 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B917336097286 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:54788 - "GET /customer_lookup?phone=%2B917336097286 HTTP/1.1" 200 OK
+2026-12-09 11:42:53,983 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B917336097286 "HTTP/1.1 200 OK"
+2026-12-09 11:42:55,203 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54788 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:42:57,530 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:42:57,531 service_desk.pipeline INFO {"thread_id": "D007", "llm_calls": 1, "tokens": 1483, "latency_ms": 7671, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:54830 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54788 - "GET /customer_lookup?phone=%2B918710950601 HTTP/1.1" 200 OK
+2026-12-09 11:43:00,540 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918710950601 "HTTP/1.1 200 OK"
+2026-12-09 11:43:01,700 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54788 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:43:03,911 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:43:03,915 service_desk.pipeline INFO {"thread_id": "D008", "llm_calls": 1, "tokens": 1551, "latency_ms": 6373, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:54839 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54788 - "GET /customer_lookup?phone=%2B918727510115 HTTP/1.1" 200 OK
+2026-12-09 11:43:05,514 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918727510115 "HTTP/1.1 200 OK"
+2026-12-09 11:43:06,570 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54788 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:43:08,621 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:43:08,623 service_desk.pipeline INFO {"thread_id": "D009", "llm_calls": 1, "tokens": 1545, "latency_ms": 4698, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:54846 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54788 - "GET /customer_lookup?phone=%2B916660667437 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:43:10,169 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916660667437 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:54788 - "GET /customer_lookup?phone=%2B916660667437 HTTP/1.1" 200 OK
+2026-12-09 11:43:12,151 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916660667437 "HTTP/1.1 200 OK"
+2026-12-09 11:43:13,255 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54788 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:43:14,733 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:43:14,734 service_desk.pipeline INFO {"thread_id": "D010", "llm_calls": 1, "tokens": 1506, "latency_ms": 6096, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:54853 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54788 - "GET /customer_lookup?phone=%2B916593529117 HTTP/1.1" 200 OK
+2026-12-09 11:43:16,851 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916593529117 "HTTP/1.1 200 OK"
+2026-12-09 11:43:16,852 service_desk.llm INFO pacing: 1992 tokens left in the minute window, waiting 41.5s
+2026-12-09 11:43:59,227 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54941 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:44:01,947 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:44:01,949 service_desk.pipeline INFO {"thread_id": "D011", "llm_calls": 1, "tokens": 1445, "latency_ms": 47207, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:54866 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54941 - "GET /customer_lookup?phone=%2B918696358859 HTTP/1.1" 200 OK
+2026-12-09 11:44:03,303 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918696358859 "HTTP/1.1 200 OK"
+2026-12-09 11:44:04,481 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54941 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:44:06,630 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:44:06,631 service_desk.pipeline INFO {"thread_id": "D012", "llm_calls": 1, "tokens": 1553, "latency_ms": 4667, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:54945 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54941 - "GET /customer_lookup?phone=%2B919916942479 HTTP/1.1" 200 OK
+2026-12-09 11:44:08,275 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919916942479 "HTTP/1.1 200 OK"
+2026-12-09 11:44:09,461 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54941 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:44:11,799 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:44:11,801 service_desk.pipeline INFO {"thread_id": "D013", "llm_calls": 1, "tokens": 1643, "latency_ms": 5161, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:54954 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54941 - "GET /customer_lookup?phone=%2B916165389096 HTTP/1.1" 200 OK
+2026-12-09 11:44:13,318 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916165389096 "HTTP/1.1 200 OK"
+2026-12-09 11:44:14,464 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54941 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:44:16,135 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:44:16,137 service_desk.pipeline INFO {"thread_id": "D014", "llm_calls": 1, "tokens": 1631, "latency_ms": 4324, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:54967 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54941 - "GET /customer_lookup?phone=%2B918889227687 HTTP/1.1" 200 OK
+2026-12-09 11:44:17,596 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918889227687 "HTTP/1.1 200 OK"
+2026-12-09 11:44:18,677 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54941 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:44:21,167 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:44:21,168 service_desk.pipeline INFO {"thread_id": "D015", "llm_calls": 1, "tokens": 1656, "latency_ms": 5020, "llm_error": null, "booking": "awaiting_customer", "ticket_failed": false, "needs_human": true}
+INFO:     127.0.0.1:54975 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54941 - "GET /customer_lookup?phone=%2B918102323715 HTTP/1.1" 200 OK
+2026-12-09 11:44:23,950 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918102323715 "HTTP/1.1 200 OK"
+2026-12-09 11:44:25,572 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54941 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:44:27,711 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:44:27,712 service_desk.pipeline INFO {"thread_id": "D016", "llm_calls": 1, "tokens": 1530, "latency_ms": 6536, "llm_error": null, "booking": "awaiting_customer", "ticket_failed": false, "needs_human": true}
+INFO:     127.0.0.1:54992 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54941 - "GET /customer_lookup?phone=%2B918749917191 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:44:30,214 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918749917191 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:54941 - "GET /customer_lookup?phone=%2B918749917191 HTTP/1.1" 200 OK
+2026-12-09 11:44:32,683 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918749917191 "HTTP/1.1 200 OK"
+2026-12-09 11:44:34,025 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-09 11:44:34,027 service_desk.pipeline WARNING thread D017: LLM fallback (InvalidOutput: None is not of type 'boolean')
+INFO:     127.0.0.1:54941 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:44:36,036 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:44:36,037 service_desk.pipeline INFO {"thread_id": "D017", "llm_calls": 1, "tokens": 1581, "latency_ms": 8317, "llm_error": "InvalidOutput: None is not of type 'boolean'", "booking": "not_needed", "ticket_failed": false, "needs_human": true}
+INFO:     127.0.0.1:55008 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54941 - "GET /customer_lookup?phone=%2B916942153467 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:44:37,751 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916942153467 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:54941 - "GET /customer_lookup?phone=%2B916942153467 HTTP/1.1" 200 OK
+2026-12-09 11:44:40,028 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916942153467 "HTTP/1.1 200 OK"
+2026-12-09 11:44:41,240 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54941 - "POST /create_ticket HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:44:42,425 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:54941 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:44:44,849 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:44:44,854 service_desk.pipeline INFO {"thread_id": "D018", "llm_calls": 1, "tokens": 1467, "latency_ms": 8806, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55025 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54941 - "GET /customer_lookup?phone=%2B919800598882 HTTP/1.1" 200 OK
+2026-12-09 11:44:47,766 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919800598882 "HTTP/1.1 200 OK"
+2026-12-09 11:44:48,762 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:54941 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:44:50,609 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:44:50,611 service_desk.pipeline INFO {"thread_id": "D019", "llm_calls": 1, "tokens": 1453, "latency_ms": 5746, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55042 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54941 - "GET /customer_lookup?phone=%2B918758086918 HTTP/1.1" 200 OK
+2026-12-09 11:44:52,047 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918758086918 "HTTP/1.1 200 OK"
+2026-12-09 11:44:52,049 service_desk.llm INFO pacing: 1984 tokens left in the minute window, waiting 41.8s
+2026-12-09 11:45:35,194 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:45:37,377 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:45:37,379 service_desk.pipeline INFO {"thread_id": "D020", "llm_calls": 1, "tokens": 1517, "latency_ms": 46757, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55055 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B917136943986 HTTP/1.1" 200 OK
+2026-12-09 11:45:39,494 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B917136943986 "HTTP/1.1 200 OK"
+2026-12-09 11:45:40,852 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:45:42,559 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:45:42,561 service_desk.pipeline INFO {"thread_id": "D021", "llm_calls": 1, "tokens": 1599, "latency_ms": 5165, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55157 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B918153143632 HTTP/1.1" 200 OK
+2026-12-09 11:45:45,407 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918153143632 "HTTP/1.1 200 OK"
+2026-12-09 11:45:46,473 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:45:47,663 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:45:47,666 service_desk.pipeline INFO {"thread_id": "D022", "llm_calls": 1, "tokens": 1555, "latency_ms": 5095, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55163 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B918415343385 HTTP/1.1" 200 OK
+2026-12-09 11:45:49,739 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918415343385 "HTTP/1.1 200 OK"
+2026-12-09 11:45:50,976 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:45:52,993 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:45:52,995 service_desk.pipeline INFO {"thread_id": "D023", "llm_calls": 1, "tokens": 1664, "latency_ms": 5315, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55173 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B917632480227 HTTP/1.1" 200 OK
+2026-12-09 11:45:54,951 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B917632480227 "HTTP/1.1 200 OK"
+2026-12-09 11:45:55,964 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:45:57,199 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:45:58,783 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:45:58,784 service_desk.pipeline INFO {"thread_id": "D024", "llm_calls": 1, "tokens": 1637, "latency_ms": 5776, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55177 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916779716125 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:46:01,087 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916779716125 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916779716125 HTTP/1.1" 200 OK
+2026-12-09 11:46:02,700 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916779716125 "HTTP/1.1 200 OK"
+2026-12-09 11:46:04,067 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:46:05,936 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:46:07,500 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:46:09,177 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:46:12,601 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:46:12,603 service_desk.pipeline INFO {"thread_id": "D025", "llm_calls": 1, "tokens": 1618, "latency_ms": 13808, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55180 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55207 - "GET /customer_lookup?phone=%2B916660667437 HTTP/1.1" 200 OK
+2026-12-09 11:46:13,825 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916660667437 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B919845012733 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:46:15,098 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919845012733 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B919845012733 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:46:17,594 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919845012733 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B919845012733 HTTP/1.1" 404 Not Found
+2026-12-09 11:46:19,404 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919845012733 "HTTP/1.1 404 Not Found"
+2026-12-09 11:46:20,371 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:46:22,889 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:46:22,891 service_desk.pipeline INFO {"thread_id": "D026", "llm_calls": 1, "tokens": 1514, "latency_ms": 10272, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55205 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B918514816822 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:46:25,893 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918514816822 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B918514816822 HTTP/1.1" 200 OK
+2026-12-09 11:46:28,117 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918514816822 "HTTP/1.1 200 OK"
+2026-12-09 11:46:29,231 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:46:31,669 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:46:31,672 service_desk.pipeline INFO {"thread_id": "D027", "llm_calls": 1, "tokens": 1601, "latency_ms": 8769, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55230 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B919973861406 HTTP/1.1" 200 OK
+2026-12-09 11:46:33,106 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919973861406 "HTTP/1.1 200 OK"
+2026-12-09 11:46:34,382 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:46:36,859 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:46:36,864 service_desk.pipeline INFO {"thread_id": "D028", "llm_calls": 1, "tokens": 1567, "latency_ms": 5177, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55239 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B919423184295 HTTP/1.1" 200 OK
+2026-12-09 11:46:38,570 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919423184295 "HTTP/1.1 200 OK"
+2026-12-09 11:46:39,605 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:46:41,903 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:46:41,905 service_desk.pipeline INFO {"thread_id": "D029", "llm_calls": 1, "tokens": 1489, "latency_ms": 5024, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55248 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B919337412702 HTTP/1.1" 200 OK
+2026-12-09 11:46:43,822 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919337412702 "HTTP/1.1 200 OK"
+2026-12-09 11:46:44,921 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:46:47,265 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:46:47,267 service_desk.pipeline INFO {"thread_id": "D030", "llm_calls": 1, "tokens": 1538, "latency_ms": 5343, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55253 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916799438006 HTTP/1.1" 200 OK
+2026-12-09 11:46:48,669 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916799438006 "HTTP/1.1 200 OK"
+2026-12-09 11:46:50,057 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:46:52,007 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:46:52,010 service_desk.pipeline INFO {"thread_id": "D031", "llm_calls": 1, "tokens": 1594, "latency_ms": 4730, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55259 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916787988163 HTTP/1.1" 200 OK
+2026-12-09 11:46:54,531 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916787988163 "HTTP/1.1 200 OK"
+2026-12-09 11:46:55,367 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:46:56,536 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:46:56,538 service_desk.pipeline INFO {"thread_id": "D032", "llm_calls": 1, "tokens": 1523, "latency_ms": 4514, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55264 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916389506155 HTTP/1.1" 200 OK
+2026-12-09 11:46:58,351 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916389506155 "HTTP/1.1 200 OK"
+2026-12-09 11:47:00,386 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:47:01,675 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:47:04,578 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:47:04,579 service_desk.pipeline INFO {"thread_id": "D033", "llm_calls": 1, "tokens": 1694, "latency_ms": 8026, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55273 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916389506155 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:47:06,079 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916389506155 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916389506155 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:47:09,220 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916389506155 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916389506155 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:47:11,054 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916389506155 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916389506155 HTTP/1.1" 200 OK
+2026-12-09 11:47:14,491 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916389506155 "HTTP/1.1 200 OK"
+2026-12-09 11:47:15,530 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:47:17,893 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:47:19,594 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:47:19,594 service_desk.pipeline INFO {"thread_id": "D034", "llm_calls": 1, "tokens": 1396, "latency_ms": 14995, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55287 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916951536511 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:47:21,099 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916951536511 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916951536511 HTTP/1.1" 200 OK
+2026-12-09 11:47:24,310 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916951536511 "HTTP/1.1 200 OK"
+2026-12-09 11:47:25,548 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:47:28,428 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:47:28,429 service_desk.pipeline INFO {"thread_id": "D035", "llm_calls": 1, "tokens": 1557, "latency_ms": 8827, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55302 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916557191942 HTTP/1.1" 200 OK
+2026-12-09 11:47:31,075 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916557191942 "HTTP/1.1 200 OK"
+2026-12-09 11:47:33,426 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:47:36,092 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:47:36,094 service_desk.pipeline INFO {"thread_id": "D036", "llm_calls": 1, "tokens": 1590, "latency_ms": 7644, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55308 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B919000078901 HTTP/1.1" 404 Not Found
+2026-12-09 11:47:38,686 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919000078901 "HTTP/1.1 404 Not Found"
+2026-12-09 11:47:39,897 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:47:42,374 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:47:42,376 service_desk.pipeline INFO {"thread_id": "D037", "llm_calls": 1, "tokens": 1358, "latency_ms": 6272, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": true}
+INFO:     127.0.0.1:55317 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B917809436097 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:47:44,264 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B917809436097 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B917809436097 HTTP/1.1" 200 OK
+2026-12-09 11:47:47,067 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B917809436097 "HTTP/1.1 200 OK"
+2026-12-09 11:47:48,657 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 409 Conflict
+2026-12-09 11:47:50,856 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 409 Conflict"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:47:52,171 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:47:54,156 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:47:54,158 service_desk.pipeline INFO {"thread_id": "D038", "llm_calls": 1, "tokens": 1427, "latency_ms": 11767, "llm_error": null, "booking": "awaiting_customer", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55327 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B918443796723 HTTP/1.1" 200 OK
+2026-12-09 11:47:57,136 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918443796723 "HTTP/1.1 200 OK"
+2026-12-09 11:47:58,231 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:48:00,183 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:48:00,185 service_desk.pipeline INFO {"thread_id": "D039", "llm_calls": 1, "tokens": 1411, "latency_ms": 6006, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": true}
+INFO:     127.0.0.1:55351 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B919355463551 HTTP/1.1" 200 OK
+2026-12-09 11:48:03,129 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919355463551 "HTTP/1.1 200 OK"
+2026-12-09 11:48:04,507 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:48:06,707 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:48:06,710 service_desk.pipeline INFO {"thread_id": "D040", "llm_calls": 1, "tokens": 1720, "latency_ms": 6516, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55368 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916987594074 HTTP/1.1" 200 OK
+2026-12-09 11:48:09,635 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916987594074 "HTTP/1.1 200 OK"
+2026-12-09 11:48:10,662 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:48:12,144 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:48:12,146 service_desk.pipeline INFO {"thread_id": "D041", "llm_calls": 1, "tokens": 1478, "latency_ms": 5422, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55387 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916581722693 HTTP/1.1" 200 OK
+2026-12-09 11:48:13,200 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916581722693 "HTTP/1.1 200 OK"
+2026-12-09 11:48:14,499 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:48:17,276 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:48:17,278 service_desk.pipeline INFO {"thread_id": "D042", "llm_calls": 1, "tokens": 1616, "latency_ms": 5118, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55405 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B918983424871 HTTP/1.1" 200 OK
+2026-12-09 11:48:20,099 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918983424871 "HTTP/1.1 200 OK"
+2026-12-09 11:48:21,313 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:48:23,223 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:48:24,544 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:48:24,546 service_desk.pipeline INFO {"thread_id": "D043", "llm_calls": 1, "tokens": 1551, "latency_ms": 7253, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55422 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916397958356 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:48:26,298 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916397958356 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55450 - "GET /customer_lookup?phone=%2B918714160262 HTTP/1.1" 200 OK
+2026-12-09 11:48:26,420 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918714160262 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916397958356 HTTP/1.1" 200 OK
+2026-12-09 11:48:28,314 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916397958356 "HTTP/1.1 200 OK"
+2026-12-09 11:48:29,443 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:48:32,320 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:48:32,323 service_desk.pipeline INFO {"thread_id": "D044", "llm_calls": 1, "tokens": 1529, "latency_ms": 7761, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55448 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B919000012345 HTTP/1.1" 404 Not Found
+2026-12-09 11:48:33,769 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919000012345 "HTTP/1.1 404 Not Found"
+2026-12-09 11:48:35,133 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?reg_number=TS09EK4471 HTTP/1.1" 404 Not Found
+2026-12-09 11:48:37,889 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?reg_number=TS09EK4471 "HTTP/1.1 404 Not Found"
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?name=Aravind HTTP/1.1" 200 OK
+2026-12-09 11:48:40,577 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?name=Aravind "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:48:42,914 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:48:42,916 service_desk.pipeline INFO {"thread_id": "D045", "llm_calls": 1, "tokens": 1596, "latency_ms": 10579, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55477 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B918236432491 HTTP/1.1" 200 OK
+2026-12-09 11:48:44,465 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918236432491 "HTTP/1.1 200 OK"
+2026-12-09 11:48:45,970 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:48:48,328 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:48:50,395 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:48:50,397 service_desk.pipeline INFO {"thread_id": "D046", "llm_calls": 1, "tokens": 1396, "latency_ms": 7470, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55508 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B918711473852 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:48:52,488 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918711473852 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B918711473852 HTTP/1.1" 200 OK
+2026-12-09 11:48:54,060 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918711473852 "HTTP/1.1 200 OK"
+2026-12-09 11:48:55,926 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:48:57,104 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:48:57,107 service_desk.pipeline INFO {"thread_id": "D047", "llm_calls": 1, "tokens": 1629, "latency_ms": 6702, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55524 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B917772167198 HTTP/1.1" 200 OK
+2026-12-09 11:48:58,837 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B917772167198 "HTTP/1.1 200 OK"
+2026-12-09 11:49:00,724 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:49:02,844 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:49:02,846 service_desk.pipeline INFO {"thread_id": "D048", "llm_calls": 1, "tokens": 1646, "latency_ms": 5726, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55539 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916581722693 HTTP/1.1" 200 OK
+2026-12-09 11:49:04,152 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916581722693 "HTTP/1.1 200 OK"
+2026-12-09 11:49:05,716 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:49:07,353 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:49:07,355 service_desk.pipeline INFO {"thread_id": "D049", "llm_calls": 1, "tokens": 1599, "latency_ms": 4496, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55547 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B919000090123 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:49:08,690 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919000090123 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B919000090123 HTTP/1.1" 404 Not Found
+2026-12-09 11:49:11,635 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919000090123 "HTTP/1.1 404 Not Found"
+2026-12-09 11:49:12,668 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:49:15,624 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:49:15,626 service_desk.pipeline INFO {"thread_id": "D050", "llm_calls": 1, "tokens": 1329, "latency_ms": 8253, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55558 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B919917693110 HTTP/1.1" 200 OK
+2026-12-09 11:49:18,070 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919917693110 "HTTP/1.1 200 OK"
+2026-12-09 11:49:20,891 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:49:21,942 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:49:21,944 service_desk.pipeline INFO {"thread_id": "D051", "llm_calls": 1, "tokens": 1689, "latency_ms": 6310, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55593 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B918304596504 HTTP/1.1" 200 OK
+2026-12-09 11:49:23,540 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918304596504 "HTTP/1.1 200 OK"
+2026-12-09 11:49:24,882 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:49:26,348 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:49:26,349 service_desk.pipeline INFO {"thread_id": "D052", "llm_calls": 1, "tokens": 1714, "latency_ms": 4388, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55620 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B917732157656 HTTP/1.1" 200 OK
+2026-12-09 11:49:28,554 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B917732157656 "HTTP/1.1 200 OK"
+2026-12-09 11:49:29,349 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:49:30,797 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:49:30,800 service_desk.pipeline INFO {"thread_id": "D053", "llm_calls": 1, "tokens": 1502, "latency_ms": 4443, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55642 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916765517423 HTTP/1.1" 200 OK
+2026-12-09 11:49:32,510 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916765517423 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55659 - "GET /customer_lookup?phone=%2B919976814028 HTTP/1.1" 200 OK
+2026-12-09 11:49:32,755 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919976814028 "HTTP/1.1 200 OK"
+2026-12-09 11:49:33,663 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:49:35,447 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:49:35,449 service_desk.pipeline INFO {"thread_id": "D054", "llm_calls": 1, "tokens": 1577, "latency_ms": 4637, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55657 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B919294561846 HTTP/1.1" 200 OK
+2026-12-09 11:49:36,573 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B919294561846 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55659 - "GET /customer_lookup?phone=%2B917212159540 HTTP/1.1" 200 OK
+2026-12-09 11:49:36,731 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B917212159540 "HTTP/1.1 200 OK"
+2026-12-09 11:49:38,222 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 409 Conflict
+2026-12-09 11:49:39,501 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 409 Conflict"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:49:40,828 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:49:40,829 service_desk.pipeline INFO {"thread_id": "D055", "llm_calls": 1, "tokens": 1639, "latency_ms": 5368, "llm_error": null, "booking": "awaiting_customer", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55674 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B917301339211 HTTP/1.1" 200 OK
+2026-12-09 11:49:42,971 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B917301339211 "HTTP/1.1 200 OK"
+2026-12-09 11:49:44,020 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:49:45,758 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:49:45,760 service_desk.pipeline INFO {"thread_id": "D056", "llm_calls": 1, "tokens": 1622, "latency_ms": 4923, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55697 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B918440105253 HTTP/1.1" 200 OK
+2026-12-09 11:49:47,162 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B918440105253 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55711 - "GET /customer_lookup?phone=%2B916668964061 HTTP/1.1" 200 OK
+2026-12-09 11:49:47,624 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916668964061 "HTTP/1.1 200 OK"
+2026-12-09 11:49:48,670 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:49:50,398 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:49:50,400 service_desk.pipeline INFO {"thread_id": "D057", "llm_calls": 1, "tokens": 1550, "latency_ms": 4627, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55709 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916968962114 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:49:52,315 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916968962114 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916968962114 HTTP/1.1" 503 Service Unavailable
+2026-12-09 11:49:53,766 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916968962114 "HTTP/1.1 503 Service Unavailable"
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916968962114 HTTP/1.1" 200 OK
+2026-12-09 11:49:57,135 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916968962114 "HTTP/1.1 200 OK"
+2026-12-09 11:49:58,704 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:50:01,168 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:50:01,171 service_desk.pipeline INFO {"thread_id": "D058", "llm_calls": 1, "tokens": 1615, "latency_ms": 10757, "llm_error": null, "booking": "not_needed", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55735 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B917326341908 HTTP/1.1" 200 OK
+2026-12-09 11:50:02,220 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B917326341908 "HTTP/1.1 200 OK"
+2026-12-09 11:50:03,536 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:50:05,341 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:50:05,343 service_desk.pipeline INFO {"thread_id": "D059", "llm_calls": 1, "tokens": 1580, "latency_ms": 4155, "llm_error": null, "booking": "booked", "ticket_failed": false, "needs_human": false}
+INFO:     127.0.0.1:55774 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55151 - "GET /customer_lookup?phone=%2B916707600332 HTTP/1.1" 200 OK
+2026-12-09 11:50:07,448 httpx INFO HTTP Request: GET http://localhost:8081/customer_lookup?phone=%2B916707600332 "HTTP/1.1 200 OK"
+2026-12-09 11:50:08,420 httpx INFO HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55151 - "POST /create_ticket HTTP/1.1" 200 OK
+2026-12-09 11:50:09,841 httpx INFO HTTP Request: POST http://localhost:8081/create_ticket "HTTP/1.1 200 OK"
+2026-12-09 11:50:09,843 service_desk.pipeline INFO {"thread_id": "D060", "llm_calls": 1, "tokens": 1401, "latency_ms": 4488, "llm_error": null, "booking": "awaiting_customer", "ticket_failed": false, "needs_human": true}
+INFO:     127.0.0.1:55785 - "POST /process HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55803 - "GET /admin/tickets HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [22882]
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [22881]

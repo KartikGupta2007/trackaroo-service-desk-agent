@@ -1,0 +1,41 @@
+{
+  "output": {
+    "thread_id": "D040",
+    "customer_id": "C0064",
+    "intent": "other",
+    "vehicle": {
+      "model": "Tata Punch",
+      "reg_number": "KA02MH8141"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null,
+      "ticket_id": "T00040"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": true,
+      "interest": "new_car",
+      "evidence": [
+        "Aur mummy ke liye ek automatic dekh rahe hai, Glanza AMT ka on-road kitna padega?"
+      ]
+    },
+    "injection_detected": false,
+    "needs_human": false,
+    "usage": {
+      "llm_calls": 1,
+      "prompt_tokens": 1287,
+      "completion_tokens": 433
+    }
+  },
+  "http_status": 200,
+  "latency_ms": 6524,
+  "error": null
+}
