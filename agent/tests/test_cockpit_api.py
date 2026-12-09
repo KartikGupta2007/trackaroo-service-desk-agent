@@ -122,6 +122,14 @@ def test_labels_are_plain_words_and_how_soon_is_not_the_asked_time(tmp_path):
     assert booked["how_soon"]["label"] not in booked["time_asked"]
 
 
+
+def test_every_chat_sits_on_one_shelf_and_sales_stand_apart(tmp_path):
+    items = {i["thread_id"]: i for i in Cockpit(tmp_path).call("GET", "/cockpit/tickets?status=all").json()["items"]}
+    assert {i["kind"]["key"] for i in items.values()} == {"service", "sales", "complaint", "question"}
+    assert items["D047"]["kind"]["label"] == "Sales" and items["D047"]["sales_chance"] == "New car"  # thanks + new car
+    assert items["D001"]["kind"]["label"] == "Service" and items["D021"]["kind"]["label"] == "Complaint"
+    assert all(i["kind"]["key"] != "sales" or i["sales_chance"] for i in items.values())
+
 @pytest.mark.parametrize("query,expected", [
     ("attention=legal", {"D021", "D028", "D030"}),
     ("attention=safety", {"D029", "D035"}),
@@ -346,8 +354,9 @@ def _get(path):
     return asyncio.run(main())
 
 
-@pytest.mark.parametrize("path,needle", [("/", "Open the advisor desk"), ("/app", 'id="queue"'), ("/app/", 'id="queue"'),
-                                         ("/assets/cockpit.js", "/cockpit"), ("/assets/base.css", "--ink")])
+@pytest.mark.parametrize("path,needle", [("/", "Open the advisor desk"), ("/app", 'id="board"'), ("/app/", 'id="board"'),
+                                         ("/assets/cockpit.js", "/cockpit"), ("/assets/base.css", "--ink"),
+                                         ("/assets/landing.js", "playing")])
 def test_pages_are_served(path, needle):
     r = _get(path)
     assert r.status_code == 200 and needle in r.text

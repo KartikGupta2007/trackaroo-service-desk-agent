@@ -173,7 +173,8 @@ def build_router(settings, drafts, busy, running, thread_error):
         if ticket_error(current, conv["thread"]):
             return _error("This ticket can't be used for a reply", 422)
         result = await suggest_reply(conv["thread"], current, request.app.state.llm, drafts, settings,
-                                     busy=busy(), model_allowed=allowed)
+                                     busy=busy(), model_allowed=allowed, tools=request.app.state.tools,
+                                     source="saved_demo" if conv["origin"] == "demo_example" else "live")
         saved = store.reply_draft(conv["id"]) is None or body.replace
         if saved:
             store.save_reply_draft(conv["id"], result["draft"], "draft", body.advisor.strip(), suggestion=result)
@@ -184,6 +185,7 @@ def build_router(settings, drafts, busy, running, thread_error):
                     "why_simple": next((plain for key, plain in _PLAIN_FALLBACK if key in reason), None)
                     if reason else None,
                     "check_before_copying": True, "facts_used": result["grounded_on"],
+                    "open_slots": view.slots_note(result["slot_check"]),
                     "more_details": {"fallback_reason": result["fallback_reason"], "usage": result["usage"]}},
                 "saved": saved, "detail": show(store, conv)}
 

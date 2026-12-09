@@ -13,6 +13,10 @@
   --amber-tint: #FFF0D1;
   --green: #1C6B3C;          /* booked, done */
   --green-tint: #E3F4E9;
+  --plum: #6B2C91;           /* complaints */
+  --slate: #3B4A6B;          /* routine work, questions */
+  --check: #FFD84D;          /* "please check" box */
+  --orange: #B54708;         /* upset customers box */
   --hl-time: #FFE873;        /* highlighter colours for evidence in the chat */
   --hl-sales: #C9F2D6;
   --hl-legal: #FFD0E1;

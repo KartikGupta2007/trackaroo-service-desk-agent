@@ -29,6 +29,8 @@ ATTENTION = {"legal": "Legal threat – inform manager", "safety": "Car may be u
 REVIEW = {"to_review": "To review", "taken": "Taken", "with_manager": "With manager", "done": "Done"}
 REPLY = {"draft": "Draft", "reviewed": "Reviewed", "copied": "Copied"}
 ORIGIN = {"demo_example": "Saved example", "live": "New"}
+KIND = {"service": "Service", "sales": "Sales", "complaint": "Complaint", "question": "Question"}
+_SERVICE_INTENTS = ("service_booking", "reschedule", "cancel", "pickup_drop")
 _ATTENTION_BY_REASON = {"legal_threat": "legal", "safety_risk": "safety", "angry": "upset"}
 _ATTENTION_ORDER = ["legal", "safety", "upset", "check", "none"]
 _SOON_ORDER = ["high", "medium", "low"]
@@ -146,6 +148,16 @@ def next_step(ticket, review_status):
     return "Review reply"
 
 
+def kind(ticket):
+    """Which shelf of the board a chat sits on: service work, a sales chance, a complaint or a question.
+    A service chat that also shows a sales chance stays on the service shelf with a sales badge."""
+    if ticket["intent"] == "complaint":
+        return "complaint"
+    if ticket["intent"] in _SERVICE_INTENTS:
+        return "service"
+    return "sales" if ticket["sales_lead"]["is_lead"] else "question"
+
+
 def _customer_messages(thread):
     return [m for m in thread["messages"] if m["sender"] == "customer"]
 
@@ -162,7 +174,7 @@ def queue_item(conv, changes, has_reply):
         "phone": customer[0]["phone"] if customer else None,
         "car": " · ".join(x for x in (v.get("model"), v.get("reg_number")) if x) or "Car not known",
         "car_model": v.get("model"), "plate": v.get("reg_number"),
-        "topic": TOPIC[t["intent"]],
+        "topic": TOPIC[t["intent"]], "kind": {"key": kind(t), "label": KIND[kind(t)]},
         "attention": {"level": level, "label": ATTENTION[level]},
         "how_soon": {"level": t["urgency"], "label": HOW_SOON[t["urgency"]]},
         "time_asked": slot_text(t["requested_slot"]),  # the customer's day and time, never merged with how_soon
@@ -277,6 +289,8 @@ def _activity_view(a):
         what = f"Marked {REVIEW[d['status']].lower()}" + (f": {d['note']}" if d.get("note") else "")
     elif a["kind"] == "change":
         what = f"Changed {EDITABLE[d['field']][0].lower()}" + (f": {d['reason']}" if d.get("reason") else "")
+    elif d.get("from_suggestion"):
+        what = "Suggested reply added (draft)"
     else:
         what = f"Reply saved ({REPLY[d['status']].lower()})"
     return {"kind": a["kind"], "advisor": a["advisor"], "what": what, "at": a["at"]}
@@ -298,13 +312,33 @@ def _agent_value(agent_ticket, field):
     return agent_ticket[field]
 
 
+_ASKED = {"open": "The day and time asked for is open, but not booked.",
+          "full": "The day and time asked for is full.",
+          "closed_sunday": "The day asked for is a Sunday, when the workshop is closed.",
+          "not_in_calendar": "The day asked for can't be booked in the system yet.",
+          "past": "The time asked for has already passed.",
+          "unknown": "The booking system could not be checked, so the reply promises no slot."}
+
+
+def slots_note(check):
+    """What the read-only availability check behind a suggested reply found, for the advisor."""
+    if check is None:
+        return None
+    where = ("Checked just now in the demo booking system. This is a saved example, so the real calendar "
+             "may differ." if check["source"] == "saved_demo" else "Checked just now in the booking system.")
+    return {"asked": _ASKED[check["asked"]], "offered": [slot_text(o) for o in check["offers"]],
+            "where": where, "demo": check["source"] == "saved_demo",
+            "nothing_reserved": "Nothing was reserved. Book only after the customer picks a slot."}
+
+
 def reply_view(draft):
     if draft is None:
         return None
     s = draft["suggestion"] or {}
     return {"text": draft["text"], "status": draft["status"], "status_label": REPLY[draft["status"]],
             "updated_by": draft["updated_by"], "updated_at": draft["updated_at"],
-            "started_from": {"model": "AI suggestion", "template": "Simple reply"}.get(s.get("source"), "Typed by advisor")}
+            "started_from": {"model": "AI suggestion", "template": "Simple reply"}.get(s.get("source"), "Typed by advisor"),
+            "open_slots": slots_note(s.get("slot_check"))}
 
 
 def detail(conv, activity, draft):

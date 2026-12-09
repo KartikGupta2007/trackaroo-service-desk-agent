@@ -105,7 +105,8 @@ async def process(request: Request):
 async def suggest(request: Request):
     """Draft a reply for the advisor to review. Body: {"thread": <thread>, "ticket": <ticket from /process>}.
 
-    Never sends anything, never creates or changes a ticket, and is never called by /process.
+    Never sends anything, never creates or changes a ticket, and is never called by /process. A slot the
+    ticket could not book is checked read-only (GET /slot_availability) to offer the nearest open ones.
     """
     try:
         body = await request.json()
@@ -121,7 +122,7 @@ async def suggest(request: Request):
         return JSONResponse({"error": "draft rate limit reached"}, status_code=429,
                             headers={"Retry-After": str(int(wait + 0.999))})
     return await suggest_reply(body["thread"], body["ticket"], request.app.state.llm, drafts, settings,
-                               busy=_processing > 0)
+                               busy=_processing > 0, tools=request.app.state.tools)
 
 
 WEB_DIR = Path(__file__).with_name("web")

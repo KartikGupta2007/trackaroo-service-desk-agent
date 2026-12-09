@@ -31,14 +31,23 @@
   </header>
 
   <main class="desk" id="desk">
-    <section class="queue" aria-labelledby="queue-title">
-      <h2 id="queue-title" class="sr-only">Chats to handle</h2>
-      <p class="queue-hint" id="queue-hint"></p>
-      <ol class="queue-list" id="queue"></ol>
+    <section class="board-view" id="board-view" aria-labelledby="board-title">
+      <div class="board-bar">
+        <div>
+          <h1 id="board-title">Customer chats</h1>
+          <p class="queue-hint" id="queue-hint"></p>
+        </div>
+        <div class="kinds" role="group" aria-label="Show only">
+          <button type="button" data-kind="all" aria-pressed="true">Everything</button>
+          <button type="button" data-kind="service" aria-pressed="false"><i class="dot k-service"></i>Service</button>
+          <button type="button" data-kind="sales" aria-pressed="false"><i class="dot k-sales"></i>Sales chances</button>
+          <button type="button" data-kind="complaint" aria-pressed="false"><i class="dot k-complaint"></i>Complaints</button>
+          <button type="button" data-kind="question" aria-pressed="false"><i class="dot k-question"></i>Questions</button>
+        </div>
+      </div>
+      <div class="board" id="board" aria-live="polite"></div>
     </section>
-    <section class="detail" id="detail" aria-label="Selected chat">
-      <p class="detail-empty">Pick a chat from the list. The most urgent one is at the top.</p>
-    </section>
+    <section class="detail" id="detail" aria-label="Selected chat" hidden></section>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

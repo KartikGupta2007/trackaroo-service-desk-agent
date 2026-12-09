@@ -22,7 +22,17 @@ const STATUS_TOAST = { taken: "You took this chat", with_manager: "Marked with m
                        to_review: "Opened again" };
 const WINDOWS = [["morning", "Morning"], ["afternoon", "Afternoon"], ["evening", "Evening"]];
 
-const state = { tab: "open", q: "", selected: null, detail: null, options: null, access: {}, suggestion: null };
+// The board: one big box per severity, most serious on the left. Inside each, chats sit on shelves by kind.
+const COLUMNS = [
+  { key: "now", title: "Act now", note: "Legal threats and cars that may be unsafe", levels: ["legal", "safety"] },
+  { key: "upset", title: "Upset customers", note: "Call them before the routine work", levels: ["upset"] },
+  { key: "check", title: "Please check", note: "The system was not sure. Check the job card", levels: ["check"] },
+  { key: "routine", title: "Routine", note: "Bookings, questions and sales chances", levels: ["none"] },
+];
+const KINDS = [["complaint", "Complaints"], ["sales", "Sales chances"], ["service", "Service"], ["question", "Questions"]];
+
+const state = { tab: "open", kind: "all", q: "", items: [], selected: null, detail: null, options: null, access: {},
+                suggestion: null, suggesting: false };
 const $ = (sel) => document.querySelector(sel);
 
 function el(tag, props = {}, ...children) {
@@ -130,7 +140,7 @@ async function withBusy(button, label, fn) {
   }
 }
 
-// ---- the list ----
+// ---- the board ----
 
 function spaced(reg) { // KA04NW8576 -> KA 04 NW 8576, the way it is painted on the plate
   const m = /^([A-Z]{2})(\d{1,2})([A-Z]{0,3})(\d{1,4})$/.exec(reg);
@@ -147,8 +157,18 @@ function plate(reg) {
   return el("span", { class: "plate" }, el("span", { text: spaced(reg) }));
 }
 
+function kindTag(item) {
+  return el("span", { class: `kind k-${item.kind.key}`, text: item.kind.label });
+}
+
+function salesTag(item) {
+  return item.sales_chance && item.kind.key !== "sales"
+    && el("span", { class: "kind k-sales soft", text: `Sales chance: ${item.sales_chance}` });
+}
+
 function badges(item) {
   return [
+    item.review.status === "with_manager" && "With manager",
     item.review.status === "taken" && `Taken by ${item.review.taken_by}`,
     item.has_reply && "Reply saved",
     item.changed_by_advisor && "Changed",
@@ -156,29 +176,50 @@ function badges(item) {
   ].filter(Boolean).join(", ");
 }
 
-function row(item) {
-  const level = item.attention.level;
+function card(item) {
   return el("li", {}, el("button", {
-    type: "button", class: `row level-${level}`, "data-id": item.id,
-    "aria-current": item.id === state.selected ? "true" : null, onclick: () => { location.hash = String(item.id); },
+    type: "button", class: `card level-${item.attention.level}`, "data-id": item.id,
+    onclick: () => { location.hash = String(item.id); },
   },
-  item.attention.label && el("span", { class: "row-alert", text: item.attention.label }),
-  el("span", { class: "row-who" }, plate(item.plate), el("span", { text: item.car_model || "Car not known" })),
-  el("span", { class: "row-what" }, el("span", { text: item.topic }),
+  el("span", { class: "card-top" }, kindTag(item), salesTag(item),
     el("span", { class: `soon soon-${item.how_soon.level}`, text: item.how_soon.label })),
-  item.last_customer_message && el("span", { class: "row-last", text: item.last_customer_message }),
-  el("span", { class: "row-foot" }, el("span", { class: "row-next", text: item.next_step }),
+  item.attention.level === "legal" || item.attention.level === "safety"
+    ? el("span", { class: "card-alert", text: item.attention.label }) : null,
+  el("span", { class: "card-who" }, plate(item.plate), el("b", { text: item.car_model || "Car not known" })),
+  el("span", { class: "card-what", text: `${item.topic}. ${item.booking.label}` }),
+  item.last_customer_message && el("span", { class: "card-last", text: `“${item.last_customer_message}”` }),
+  el("span", { class: "card-foot" }, el("span", { class: "card-next", text: item.next_step }),
     el("span", { class: "badge", text: badges(item) }))));
 }
 
-function hint(count) {
-  if (state.q) return count ? `${count} found for “${state.q}”.` : "";
-  return {
-    open: count ? `${count} open chats. The ones that need you first are at the top.` : "",
-    urgent: count ? `${count} urgent chats.` : "",
-    with_manager: count ? `${count} chats are with the manager.` : "",
-    done: count ? `${count} chats done.` : "",
-  }[state.tab];
+function shows(item) {
+  if (state.kind === "all") return true;
+  if (state.kind === "sales") return Boolean(item.sales_chance) || item.kind.key === "sales";
+  return item.kind.key === state.kind;
+}
+
+function column(col, items) {
+  const mine = items.filter((i) => col.levels.includes(i.attention.level));
+  const shelves = KINDS.map(([key, label]) => [key, label, mine.filter((i) => i.kind.key === key)])
+    .filter(([, , list]) => list.length);
+  return el("section", { class: `column col-${col.key}`, "aria-labelledby": `col-${col.key}` },
+    el("header", { class: "column-head" },
+      el("h2", { id: `col-${col.key}` }, col.title, el("span", { class: "column-count", text: mine.length })),
+      el("p", { text: col.note })),
+    el("div", { class: "column-body" },
+      shelves.length ? shelves.map(([key, label, list]) => el("div", { class: "shelf" },
+        el("h3", { class: `shelf-title k-${key}-text` }, el("i", { class: `dot k-${key}` }), `${label} (${list.length})`),
+        el("ol", { class: "cards" }, list.map(card))))
+        : el("p", { class: "column-empty", text: "Nothing here." })));
+}
+
+function drawBoard() {
+  const items = state.items.filter(shows);
+  $("#board").replaceChildren(...COLUMNS.map((c) => column(c, items)));
+  const n = items.length;
+  $("#queue-hint").textContent = state.q
+    ? (n ? `${n} found for “${state.q}”.` : `No chat matches “${state.q}”. Try the car number or the phone number.`)
+    : (n ? `${n} chats. Start with the box on the left.` : EMPTY[state.tab]);
 }
 
 async function loadQueue() {
@@ -187,45 +228,42 @@ async function loadQueue() {
   try {
     data = await api(`/tickets?${TABS[state.tab]}${q}&limit=500`);
   } catch (e) {
-    $("#queue").replaceChildren(el("li", { class: "queue-error", text: e.message }));
+    $("#board").replaceChildren(el("p", { class: "queue-error", text: e.message }));
     return null;
   }
   for (const [key, n] of Object.entries(data.counts)) {
     const b = document.querySelector(`[data-count="${key}"]`);
     if (b) b.textContent = n;
   }
-  $("#queue-hint").textContent = hint(data.count);
-  const empty = state.q ? `No chat matches “${state.q}”. Try the car number or the phone number.` : EMPTY[state.tab];
-  $("#queue").replaceChildren(...(data.items.length ? data.items.map(row) : [el("li", { class: "queue-empty", text: empty })]));
+  state.items = data.items;
+  drawBoard();
   return data;
 }
 
-function markSelected() {
-  for (const b of document.querySelectorAll(".row")) {
-    if (b.dataset.id === String(state.selected)) b.setAttribute("aria-current", "true");
-    else b.removeAttribute("aria-current");
-  }
-}
-
-// ---- one chat ----
+// ---- one chat: its own page, the board comes back with "Back" ----
 
 async function openChat(id) {
+  $("#board-view").hidden = Boolean(id);
+  $("#detail").hidden = !id;
   if (!id) {
     state.selected = null;
-    $("#desk").classList.remove("show-detail");
-    markSelected();
+    state.detail = null;
+    document.querySelector(`.card[data-id="${state.lastOpened}"]`)?.focus();
     return;
   }
   state.selected = id;
+  state.lastOpened = id;
   state.suggestion = null;
-  markSelected();
-  $("#desk").classList.add("show-detail");
+  $("#detail").replaceChildren(el("p", { class: "detail-empty", text: "Opening the chat…" }));
   try {
     state.detail = await api(`/tickets/${id}`);
-    render(true);
   } catch (e) {
     $("#detail").replaceChildren(el("p", { class: "detail-empty", text: e.message }));
+    return;
   }
+  render(true);
+  // A suggested reply is ready when the advisor opens the chat (once their name is known).
+  if (!state.detail.reply && advisor() && state.detail.review.status !== "done") suggest(state.detail, false);
 }
 
 /** Show the chat the server sent back after a change, refresh the list, confirm in a toast. */
@@ -243,8 +281,8 @@ function render(fromTop) {
   detail.replaceChildren(
     head(d),
     el("div", { class: "ticket-body" },
-      el("div", { class: "main-col" }, chat(d), replyBox(d)),
-      el("div", { class: "side" }, jobCard(d), decided(d), notes(d), techDetails(d))),
+      el("div", { class: "main-col" }, chat(d)),
+      el("div", { class: "side" }, replyBox(d), jobCard(d), decided(d), notes(d), techDetails(d))),
   );
   if (fromTop) {
     detail.scrollTop = 0;
@@ -260,8 +298,10 @@ function head(d) {
   const level = d.attention.level;
   const review = d.review.status === "taken" ? `Taken by ${d.review.taken_by}` : d.review.label;
   return el("header", { class: "ticket-head" },
-    el("button", { type: "button", class: "btn quiet back", onclick: () => { location.hash = ""; } }, "Back to list"),
-    level !== "none" && el("p", { class: `stamp ${level}`, text: d.attention.label }),
+    el("div", { class: "head-top" },
+      el("button", { type: "button", class: "btn quiet back", onclick: () => { location.hash = ""; } }, "Back to all chats"),
+      kindTag(d), salesTag(d),
+      level !== "none" && el("p", { class: `stamp ${level}`, text: d.attention.label })),
     el("div", { class: "who-line" }, plate(d.plate), el("h1", { tabindex: "-1", text: d.car_model || "Car not known" }),
       el("span", { class: "car-model", text: [d.customer, phone(d.phone)].filter(Boolean).join(", ") })),
     el("dl", { class: "facts" }, fact("Topic", d.topic), fact("How soon", d.how_soon.label),
@@ -391,8 +431,16 @@ function chat(d) {
 
 async function suggest(d, replace, button) {
   const run = async () => {
-    const res = await write(`/tickets/${d.id}/reply/suggestion`, { replace });
-    if (!res) return;
+    state.suggesting = true;
+    if (!button && state.detail === d) render(false);
+    let res;
+    try {
+      res = await write(`/tickets/${d.id}/reply/suggestion`, { replace });
+    } finally {
+      state.suggesting = false;
+    }
+    if (state.detail?.id !== d.id) return; // the advisor already moved to another chat
+    if (!res) { render(false); return; }
     state.suggestion = res.suggestion;
     const made = res.suggestion.made_by === "AI suggestion" ? "AI suggestion" : "Simple reply";
     applyDetail(res.detail, res.saved ? `${made} ready. Read it before you copy it.`
@@ -427,6 +475,10 @@ function replyBox(d) {
   const box = el("section", { class: "reply", id: "reply", tabindex: "-1", "aria-labelledby": "reply-title" },
     el("h2", { id: "reply-title", text: "Reply to customer" }),
     el("p", { class: "reply-rule", text: "Munshi never sends messages. Read the reply, change it if needed, then copy it and send it from WhatsApp yourself." }));
+  if (!r && state.suggesting) {
+    box.append(el("p", { class: "reply-loading", text: "Writing a reply and checking open slots in the booking system…" }));
+    return box;
+  }
   if (!r) {
     const get = el("button", { type: "button", class: "btn primary" }, "Get a suggested reply");
     get.addEventListener("click", () => suggest(d, false, get));
@@ -459,6 +511,7 @@ function replyBox(d) {
     el("p", { class: "reply-meta" }, el("span", { class: `reply-status st-${r.status}`, text: r.status_label }),
       ` Started from: ${r.started_from}. Last saved by ${r.updated_by}, ${when(r.updated_at)}.`),
     why && el("p", { class: "reply-why", text: `Simple reply because ${why}.` }),
+    slotsPanel(r.open_slots),
     text,
     el("label", { class: "reply-check" }, checked, "I have read this reply and it is correct"),
     el("div", { class: "reply-buttons" }, copy,
@@ -466,6 +519,17 @@ function replyBox(d) {
       again),
     el("p", { class: "hint", text: "Copy reply puts the text on your clipboard. Nothing is sent." }));
   return box;
+}
+
+/** What the read-only availability check found, so the advisor knows what the reply offers and why. */
+function slotsPanel(s) {
+  if (!s) return null;
+  return el("div", { class: `slots${s.demo ? " demo" : ""}` },
+    el("p", { class: "slots-title", text: s.demo ? "Open slots (demo booking system)" : "Open slots (booking system)" }),
+    el("p", { text: s.asked }),
+    s.offered.length > 0 && el("p", {}, "Offered in the reply: ",
+      s.offered.map((o) => el("span", { class: "slot-chip", text: o }))),
+    el("p", { class: "hint", text: `${s.where} ${s.nothing_reserved}` }));
 }
 
 // ---- job card: what the system wrote, with the advisor's changes beside it ----
@@ -611,13 +675,25 @@ function setup() {
     tab.addEventListener("click", () => {
       state.tab = tab.dataset.tab;
       for (const t of document.querySelectorAll("[data-tab]")) t.setAttribute("aria-pressed", String(t === tab));
+      if (location.hash) location.hash = "";
       loadQueue();
+    });
+  }
+  for (const chip of document.querySelectorAll("[data-kind]")) {
+    chip.addEventListener("click", () => {
+      state.kind = chip.dataset.kind;
+      for (const c of document.querySelectorAll("[data-kind]")) c.setAttribute("aria-pressed", String(c === chip));
+      drawBoard();
     });
   }
   let typing;
   $("#search").addEventListener("input", (e) => {
     clearTimeout(typing);
-    typing = setTimeout(() => { state.q = e.target.value.trim(); loadQueue(); }, 250);
+    typing = setTimeout(() => {
+      state.q = e.target.value.trim();
+      if (location.hash) location.hash = ""; // searching goes back to the board
+      loadQueue();
+    }, 250);
   });
   $("#who-btn").addEventListener("click", askName);
   const accessDialog = $("#access-dialog");
@@ -644,22 +720,18 @@ function setup() {
     if (state.detail) render(false);
   });
   window.addEventListener("hashchange", () => openChat(Number(location.hash.slice(1)) || null));
-  setInterval(() => { if (!document.hidden) loadQueue(); }, 60000); // other advisors' changes show up within a minute
+  setInterval(() => { if (!document.hidden && !state.selected) loadQueue(); }, 60000); // others' changes within a minute
 }
 
 async function start() {
   setup();
-  const [, data] = await Promise.all([
+  await Promise.all([
     api("/options").then((o) => { state.options = o; }).catch(() => {}),
     loadQueue(),
     refreshAccess(),
   ]);
   const fromLink = Number(location.hash.slice(1));
   if (fromLink) openChat(fromLink);
-  else if (data?.items.length && window.matchMedia("(min-width: 861px)").matches) {
-    history.replaceState(null, "", `#${data.items[0].id}`); // wide screen: open the most urgent chat straight away
-    openChat(data.items[0].id);
-  }
 }
 
 start();

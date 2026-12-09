@@ -41,6 +41,19 @@ class ToolsClient:
         r = await self._request("GET", "/customer_lookup", deadline, params=params)
         return r.json() if r is not None and r.status_code == 200 else None
 
+    async def day_slots(self, day, deadline):
+        """Read-only slot_availability for one day: {window: slot}, "closed_sunday" or "out_of_range" (404),
+        or None when the check failed. Never books anything."""
+        r = await self._request("GET", "/slot_availability", deadline, params={"date": day})
+        try:
+            if r is not None and r.status_code == 200:
+                return {s["window"]: s for s in r.json()}
+            if r is not None and r.status_code == 404:
+                return "closed_sunday" if r.json().get("reason") == "closed_sunday" else "out_of_range"
+        except (ValueError, KeyError, TypeError, AttributeError):
+            pass
+        return None
+
     async def create_ticket(self, body, key, deadline):
         """Returns (result, ticket): result is ok | full | unknown_slot | failed; ticket only when ok."""
         r = await self._request("POST", "/create_ticket", deadline, json=body,

@@ -7,8 +7,16 @@ quota use) for uptime monitors such as UptimeRobot and for platform health check
 
 `POST /suggest_reply` takes `{"thread": <thread>, "ticket": <the ticket /process returned>}` and returns a
 reply **draft for the advisor to review**: `{draft, source: "model"|"template", fallback_reason,
-review_required: true, auto_send: false, grounded_on, language, usage}`. It never sends anything, never
-creates or changes a ticket, and `/process` never calls it.
+review_required: true, auto_send: false, grounded_on, slot_check, language, usage}`. It never sends anything,
+never creates or changes a ticket, and `/process` never calls it.
+- Voice: the dealership employee writing to the customer in first person, in the customer's language. It
+  confirms a real booking, asks for a missing day, time or car, or, when the ticket's slot was not booked,
+  says what the booking system shows now and offers the two open slots nearest the one asked for.
+- Slot check (`slot_check`): read-only `GET /slot_availability`, never `create_ticket`, so a draft reserves
+  nothing. A slot is called full or closed only when the check saw it so; offers are only slots the check saw
+  open, nearest first, and a day whose check failed stops any farther offer. If the check fails the draft says
+  the advisor is checking and will confirm. In the cockpit, saved examples are labelled as checked against the
+  demo booking system as it is now; new chats as checked in the live booking system.
 - Grounding: the draft may state only the ticket's facts (booking status, slot, ticket number, escalation,
   sales interest). The thread is passed fenced as untrusted text, for tone and language only.
 - Guard: every model draft is checked in code. It is replaced by a template built from the ticket when it
@@ -70,6 +78,7 @@ Storage and endpoints for the advisor cockpit UI. `POST /process` is not changed
 | `service_desk/web/` | Landing page (`/`) and advisor desk (`/app`): plain HTML, CSS and JS, no build step |
 | `service_desk/demo_data/` | Saved dev examples for the cockpit (built by `scripts/build_cockpit_seed.py`) |
 | `service_desk/reply_drafts.py` | `/suggest_reply`: grounded drafts, the deterministic draft guard, templates, draft quota |
+| `service_desk/slot_offers.py` | Read-only availability check for drafts: asked slot open, full or closed; two nearest open slots |
 | `tests/` | Unit tests: `harness.py` runs the mock tools in-process and scripts Groq; `test_live.py` is opt-in |
 
 ## Environment
