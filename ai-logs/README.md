@@ -5,7 +5,7 @@ The whole project was built with Claude Code (CLI), on 9 Dec 2026. These files a
 | File | What happened | Model |
 |---|---|---|
 | [session-1-agent-backend-and-eval.md](session-1-agent-backend-and-eval.md) | Plan mode first, from `BRIEF.md`, the schemas and the starter code. Then the agent: one Groq call per thread, booking and escalation decided in code, idempotent tickets, rate-limit pacing. Then dev eval runs and fixes, `results.json` and `DECISIONS.md`. | Claude Opus 5.5 |
-| [session-2-advisor-desk-landing-and-polish.md](session-2-advisor-desk-landing-and-polish.md) | Continues session 1 after its context filled up (it opens with the summary). Covers the advisor desk at `/app`, the landing page at `/`, and reply drafts that check open slots read-only. Then a polish and verification pass, fixes from the audit, the desk without an access code (with "No AI credits left" messages), and this export. | Claude Opus 5.5 |
+| [session-2-advisor-desk-landing-and-polish.md](session-2-advisor-desk-landing-and-polish.md) | Continues session 1 after its context filled up (it opens with the summary). Covers the advisor desk at `/app`, the landing page at `/`, and reply drafts that check open slots read-only. Then a polish and verification pass, fixes from the audit, the desk without an access code (with "No AI credits left" messages), this export, and the Render deploy with UptimeRobot checks. | Claude Opus 5.5 |
 | [session-2-subagent-read-only-backend-audit.md](session-2-subagent-read-only-backend-audit.md) | A read-only subagent that audited token use, slot-check latency and edge cases. Its findings were checked by hand before any fix. | Claude Fable 5.2 |
 
 ## How the AI was directed
@@ -39,4 +39,4 @@ Left out or changed:
 
 A check after the export found no Groq key prefix and no `.env` value anywhere in this folder.
 
-The export was made just before the final commit, so the last steps of session 2 (commit, push, deploy notes) are not in it.
+The export was refreshed just before the commit that last changed this folder, so the last few replies of session 2 are not in it.

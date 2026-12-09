@@ -33,8 +33,8 @@ Storage and endpoints for the advisor cockpit UI. `POST /process` is not changed
 - **Storage:** SQLite (`COCKPIT_DB_PATH`). The agent's ticket is stored once and never changed. Advisor notes,
   field changes, handovers and reply saves go in an append-only activity log beside it. Each conversation has
   one reply draft.
-- **Hosting:** on Render the disk is ephemeral. The database is lost on every redeploy or restart. The demo
-  examples are loaded again at startup, but advisor work saved on the server is gone.
+- **Hosting:** on Render (`https://munshi-agent.onrender.com`) the disk is ephemeral. The database is lost on every
+  redeploy or restart. The demo examples are loaded again at startup, but advisor work saved on the server is gone.
 - **Demo examples:** at startup the 60 conversations from `eval/runs/dev60-backend-checkpoint` load as
   "Saved example". They come from the bundle `service_desk/demo_data/`, rebuilt with
   `scripts/build_cockpit_seed.py`. Loading them makes no model or tool calls, and they carry no gold labels.

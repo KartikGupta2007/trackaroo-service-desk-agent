@@ -49,6 +49,9 @@ on every retry, the agent cannot confirm a ticket. It returns a schema-valid tic
   advisor will confirm. Saved examples are labelled as checked against the demo booking system as it is now.
 - **The 60 saved dev examples** are loaded at startup so the desk works without spending tokens. Their notes are lost
   when the server restarts (Render's disk is not kept).
+- **Hosting:** two free Render services (agent and mock tools), kept awake by UptimeRobot during grading so a cold
+  start never eats a thread's 100 s budget. Free hours cover about 15 days of both running, so the pings are paused
+  after grading.
 
 ## Dev results and where it still fails
 `eval/runs/dev60-backend-checkpoint`: intent F1 0.961, field accuracy 0.928, **escalation recall 0.889**, lead recall

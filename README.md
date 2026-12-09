@@ -6,21 +6,38 @@ it: an advisor desk at `/app` and a landing page at `/`. The assignment is in [B
 behind the agent is in [DECISIONS.md](DECISIONS.md).
 
 ## Live
-Replace `<agent-url>` with the Render URL (for example `https://munshi-agent.onrender.com`).
-
 | What | URL |
 |---|---|
-| Landing page | `<agent-url>/` |
-| Advisor desk (no access code) | `<agent-url>/app` |
-| Liveness | `<agent-url>/healthz` |
-| Agent | `POST <agent-url>/process` |
-| Reply draft for a ticket | `POST <agent-url>/suggest_reply` |
+| Landing page | https://munshi-agent.onrender.com/ |
+| Advisor desk (no access code) | https://munshi-agent.onrender.com/app |
+| Liveness | https://munshi-agent.onrender.com/healthz |
+| Agent | `POST https://munshi-agent.onrender.com/process` |
+| Reply draft for a ticket | `POST https://munshi-agent.onrender.com/suggest_reply` |
+| Mock tool server the agent calls | https://munshi-mock-tools.onrender.com/health |
 
 ```bash
-curl -s <agent-url>/healthz
-curl -s -X POST <agent-url>/process -H 'content-type: application/json' -d @dev/labelled/threads/D001.json
+A=https://munshi-agent.onrender.com
+curl -s $A/healthz
+curl -s -X POST $A/process -H 'content-type: application/json' -d @dev/labelled/threads/D001.json
 ```
-The free Render plan sleeps after 15 minutes without traffic. The first call after that can take about a minute.
+
+### How it is hosted
+Two free Render web services, both built from this repo's `main` branch with their own Dockerfile. Render sets
+`PORT` and both Dockerfiles listen on it.
+
+| Service | Root directory | Health check | Environment |
+|---|---|---|---|
+| `munshi-agent` | `agent` | `/healthz` | `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`, `MOCK_TOOLS_URL=https://munshi-mock-tools.onrender.com` |
+| `munshi-mock-tools` | `mock-tools` | `/health` | none (defaults: 15% failures, 1-3 s delay) |
+
+- **Sleeping:** free services sleep after 15 minutes without traffic, and the first call after that can take about
+  a minute. UptimeRobot pings both every 5 minutes to keep them awake:
+  - an HTTP(s) monitor on `/healthz` (it answers HEAD and GET);
+  - a Keyword monitor (`ok`) on the mock tools' `/health`, which answers GET only.
+- **Free hours:** Render gives 750 free instance hours a month per workspace. Two services kept awake use 48 a day,
+  so the monitors stay on for the grading window and are paused after it.
+- **State:** the desk's SQLite file and the mock tools' tickets live in memory or on a disk that is not kept. A restart
+  or redeploy clears them; the 60 saved examples load again at startup.
 
 ## Run it locally
 Create `.env` in the repo root. It is gitignored; keep it `chmod 600`.

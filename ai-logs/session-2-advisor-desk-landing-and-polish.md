@@ -2,7 +2,7 @@
 
 trackaroo-service-desk-agent
 
-2026-12-09 10:29 UTC to 2026-12-09 17:01 UTC · 11 user messages · 207 tool calls
+2026-12-09 10:29 UTC to 2026-12-09 17:28 UTC · 14 user messages · 218 tool calls
 
 Exported from Claude Code. Screenshots, thinking, system reminders and harness records are left out; long tool inputs and results are trimmed; keys and personal details are redacted.
 
@@ -7675,4 +7675,487 @@ t = "".join(f.read_text() for f in pathlib.Path("ai-logs").glob("*"))
 print("[REDACTED_GROQ_KEY]:", t.count("[REDACTED_GROQ_KEY]"), "| literal key:", t.count(key) if key else "n/a", "| name/domain:", len(re.findall(r"[domain redacted]|[name redacted]", t, re.I)),
       "| real-looking keys:", len(re.findall(r"\bsk-[A-Za-z0-9]{30,}|\bgh[pousr]_[A-Za-z0-9]{30,}|\bAIza[0-9A-Za-z_-]{35}|\bAKIA[0-9A-Z]{16}\b", t)))
 EOF
+~~~~
+
+<details><summary>Result</summary>
+
+~~~~
+leaks: 0
+[REDACTED_GROQ_KEY]: 0 | literal key: 0 | name/domain: 0 | real-looking keys: 0
+~~~~
+
+</details>
+
+### Claude · 2026-12-09 17:01 UTC
+
+Logs are clean. Committing (no co-author line) and pushing.
+
+**Tool: Bash**
+
+`Stage, scan, and commit the changes`
+~~~~
+cd "/Users/kartikgupta/Desktop/Self/Self Made Projects/Trackaroo_Starter_Kit" && git add .gitignore DECISIONS.md README.md agent/README.md agent/service_desk/cockpit_api.py agent/service_desk/config.py agent/service_desk/llm_client.py agent/service_desk/reply_drafts.py agent/service_desk/web/assets/cockpit.css agent/service_desk/web/assets/cockpit.js agent/service_desk/web/cockpit.html agent/tests/test_cockpit_api.py agent/tests/test_reply_drafts.py agent/tests/test_reply_slots.py agent/tests/test_llm_client.py docker-compose.yml ai-logs && echo "staged .env? $(git diff --cached --name-only | grep -c '^\.env$')"; git diff --cached --name-only | grep -v '^ai-logs/' | xargs grep -nE '[REDACTED_GROQ_KEY][A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{30,}|AIza[0-9A-Za-z_-]{35}' | wc -l; git status --short; git commit -q -F - <<'EOF'
+Open the advisor desk to everyone, test live chats from /app, export AI logs
+
+- Remove COCKPIT_ACCESS_TOKEN: no access code on /cockpit/access, live runs
+  or AI suggestions. The daily caps stay (20 live runs, 20K draft tokens),
+  and live runs still in progress now count against the cap
+- "No AI credits left for today" when a cap or Groq's daily limit (a 429
+  that says "per day") is used up: live runs get a 429 with that message,
+  suggestions fall back to simple replies, and the top bar says so
+- "+ Test a live chat" modal in /app: a typed message with phone and car
+  number, or a pasted thread JSON, sent to POST /cockpit/threads; the new
+  chat opens with its "How we decided" 
+… [534 more characters trimmed]
+~~~~
+
+<details><summary>Result</summary>
+
+~~~~
+staged .env? 0
+       0
+M  .gitignore
+M  DECISIONS.md
+M  README.md
+M  agent/README.md
+M  agent/service_desk/cockpit_api.py
+M  agent/service_desk/config.py
+M  agent/service_desk/llm_client.py
+M  agent/service_desk/reply_drafts.py
+M  agent/service_desk/web/assets/cockpit.css
+M  agent/service_desk/web/assets/cockpit.js
+M  agent/service_desk/web/cockpit.html
+M  agent/tests/test_cockpit_api.py
+M  agent/tests/test_llm_client.py
+M  agent/tests/test_reply_drafts.py
+M  agent/tests/test_reply_slots.py
+A  ai-logs/README.md
+A  ai-logs/session-1-agent-backend-and-eval.md
+A  ai-logs/session-2-advisor-desk-landing-and-polish.md
+A  ai-logs/session-2-subagent-read-only-backend-audit.md
+M  docker-compose.yml
+0
+8d20c3d Open the advisor desk to everyone, test live chats from /app, export AI logs
+2f8722f Faster pacing and slot checks, one model call at a time, 422 for wrong types
+280cce4 Polish the advisor desk and document the desk and reply decisions
+97fc71c Reply drafts check open slots; severity board desk; scroll-played landing demo
+~~~~
+
+</details>
+
+**Tool: Bash**
+
+`Push to submission repo main and verify`
+~~~~
+cd "/Users/kartikgupta/Desktop/Self/Self Made Projects/Trackaroo_Starter_Kit" && git push submission feat/agent-backend:main 2>&1 | tail -3; git ls-remote submission main; gh repo view KartikGupta2007/trackaroo-service-desk-agent --json visibility,defaultBranchRef -q '.visibility + " " + .defaultBranchRef.name'
+~~~~
+
+<details><summary>Result</summary>
+
+~~~~
+To https://github.com/KartikGupta2007/trackaroo-service-desk-agent.git
+   97fc71c..8d20c3d  feat/agent-backend -> main
+8d20c3ddca4bb8642099cc0dd1e10b24cea50c50	refs/heads/main
+PRIVATE main
+~~~~
+
+</details>
+
+### Claude · 2026-12-09 17:02 UTC
+
+Everything is committed and pushed: `main` on `KartikGupta2007/trackaroo-service-desk-agent` is now at `8d20c3d`, with no co-author lines. `POST /process` is unchanged. The full test suite passes (429 passed, 2 skipped).
+
+**What changed**
+- **No access code anywhere:**
+  - The access code is gone from the backend, the desk page and its script, including the browser-stored code.
+  - The two daily caps stay: 20 live runs and 20K draft tokens. Live runs still in progress now count against the cap, so several sent at once can't slip past it.
+- **"No AI credits left for today":** shown when a cap or Groq's own daily limit is used up.
+  - A live test returns that message.
+  - A reply suggestion falls back to a simple reply and says why.
+  - The top bar turns red.
+- **"+ Test a live chat" in `/app`:** type a message with phone and car number (there's a "Fill in an example" link), or paste a thread JSON. The new chat then opens with its "How we decided" steps. I checked it once with the real key: the booking was made and all three steps showed.
+- **AI replies only on click:** opening a chat no longer writes a reply. The advisor clicks "Write a reply with AI", or "Write a simple reply" when AI is off.
+
+**ai-logs/:** three Markdown transcripts (session 1, session 2, and the audit subagent) plus a README.
+- Every prompt is kept, including messages you sent mid-task.
+- Screenshots and Claude's private thinking are left out, and long tool outputs are trimmed.
+- A scan found 0 `[REDACTED_GROQ_KEY]` strings, 0 copies of the key, and 0 hits for your name or email domain.
+- The export stops just before this commit and push.
+
+**Docs:**
+- The root README now opens with live-URL placeholders, `docker compose up`, the four required env vars and a directory guide. The original starter-kit notes are kept below.
+- `DECISIONS.md` has the access-code line and the "pending ai-logs" note removed, and stays under a page.
+- `.gitignore` now covers `.env` and the three local eval run folders.
+
+**Decision for you:** the repo is private, but `BRIEF.md` asks for a public repo link in the form. Making it public also publishes `ai-logs/`. To do it:
+```bash
+gh repo edit KartikGupta2007/trackaroo-service-desk-agent --visibility public --accept-visibility-change-consequences
+```
+
+**Render deployment** (two free Web Services from the same repo, branch `main`):
+1. **Mock tools:**
+   - In the Render dashboard, choose New, then Web Service. If the repo is still private, give Render access to it.
+   - Name `munshi-mock-tools`, language Docker, root directory `mock-tools`, instance type Free, health check path `/health`.
+   - Deploy, then copy its URL.
+2. **Agent:**
+   - Choose New, then Web Service, on the same repo.
+   - Name `munshi-agent`, language Docker, root directory `agent`, instance type Free, health check path `/healthz`.
+   - Set the environment variables:
+     - `LLM_PROVIDER=groq`
+     - `LLM_MODEL=openai/gpt-oss-120b`
+     - `LLM_API_KEY=<your Groq key>`
+     - `MOCK_TOOLS_URL=https://munshi-mock-tools.onrender.com` (no trailing slash)
+   - Both Dockerfiles already listen on Render's `PORT`, so nothing else is needed.
+3. Replace `<agent-url>` in `README.md` with the real URL, then commit and run `git push submission feat/agent-backend:main`.
+
+**Smoke test** (from the repo root; the `/process` call spends about 1,800 tokens):
+```bash
+A=https://munshi-agent.onrender.com
+curl -s https://munshi-mock-tools.onrender.com/health && curl -s $A/healthz
+curl -s $A/health | python3 -c 'import json,sys;c=json.load(sys.stdin)["config"];print(c["llm_api_key_set"],c["mock_tools_url"])'
+curl -s -o /dev/null -w '/ %{http_code}\n' $A/ && curl -s -o /dev/null -w '/app %{http_code}\n' $A/app
+curl -s -X POST $A/process -H 'content-type: application/json' -d @dev/labelled/threads/D001.json | python3 -m json.tool
+```
+
+**Risks:**
+- **Cold starts:** free services sleep after 15 minutes without traffic. If both are asleep, the first `/process` call can run past its 100-second budget and come back as a fallback ticket. Call both health URLs before grading, or point an uptime pinger at them.
+- **Shared key:** the desk can spend up to about 60K live-run tokens plus 20K draft tokens a day from the same 200K/day key used for grading. `/process` itself is open and has no cap. On grading day you can lower `COCKPIT_LIVE_RUNS_PER_DAY` and `SUGGEST_DAILY_TOKENS`.
+- **Tickets don't persist:** the mock tools keep tickets in memory, so they reset whenever that service sleeps or restarts.
+
+The local Docker stack is still running on ports 8000 and 8081.
+
+### User · 2026-12-09 17:04 UTC
+
+<pasted_content id="e59f">
+AI replies
+Without an access code you get simple replies built from the job card. With the code from your manager, Munshi writes a suggested reply with AI. Either way, you read it and copy it yourself.
+
+Access code
+Remove code
+Save code
+</pasted_content id="e59f">
+
+
+what is this?? in frontend?
+
+**Tool: Bash**
+
+`Check which server still serves the old access dialog`
+~~~~
+cd "/Users/kartikgupta/Desktop/Self/Self Made Projects/Trackaroo_Starter_Kit" && echo "repo files: $(git grep -c 'Access code' HEAD -- agent/service_desk/web | wc -l)"; for p in 8000 8765; do printf ':%s -> ' $p; curl -s -m 3 localhost:$p/app -D "/Users/kartikgupta/.claude/jobs/f50eb1be/tmp/h$p" | grep -c 'Access code\|access-dialog' ; grep -i 'cache-control' "/Users/kartikgupta/.claude/jobs/f50eb1be/tmp/h$p" 2>/dev/null; done; docker compose ps --format '{{.Service}} {{.CreatedAt}}' 2>/dev/null; lsof -iTCP -sTCP:LISTEN -P 2>/dev/null | grep -E 'python|uvicorn|com.docke' | awk '{print $1, $9}' | sort -u
+~~~~
+
+<details><summary>Result</summary>
+
+~~~~
+repo files:        0
+:8000 -> 0
+cache-control: no-cache
+:8765 -> 0
+agent 2026-12-09 22:30:49 +0530 IST
+mock-tools 2026-12-09 21:10:02 +0530 IST
+com.docke *:5432
+com.docke *:6379
+com.docke *:8000
+com.docke *:8001
+com.docke *:8081
+~~~~
+
+</details>
+
+**Tool: Bash**
+
+`Check what serves port 8001`
+~~~~
+curl -s -m 3 localhost:8001/app | grep -c 'Access code'; docker ps --format '{{.Names}} {{.Ports}}' | grep -E '8001|8000'
+~~~~
+
+<details><summary>Result</summary>
+
+~~~~
+0
+trackaroo_starter_kit-agent-1 0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+scalerxwisprflow-app-1 0.0.0.0:8001->8000/tcp, [::]:8001->8000/tcp
+~~~~
+
+</details>
+
+### Claude · 2026-12-09 17:04 UTC
+
+That's the old "AI replies" access-code popup. It's removed in the latest commit (`8d20c3d`): no file in the repo has it, and none of the local servers (`localhost:8000`, `:8765`) serve it any more.
+
+What you're seeing is your browser's saved copy of the old `/app` page, or a tab left open from before. The old page had no "don't cache" header, so the browser kept reusing it. The header has been added since, but your browser is still holding the old copy.
+
+**Fix:** open `http://localhost:8000/app` and do a hard reload with **Cmd+Shift+R**. You should then see "AI: on" at the top right and a "+ Test a live chat" button next to "Customer chats".
+
+After this one reload it won't happen again. New visitors to the Render deployment get the current page.
+
+### User · 2026-12-09 17:26 UTC
+
+we have head health checkpoint for https://munshi-mock-tools.onrender.com and https://munshi-agent.onrender.com
+
+putting it up on uptime robot???
+
+**Tool: Bash**
+
+`Test HEAD and GET on deployed health URLs`
+~~~~
+for u in https://munshi-agent.onrender.com/healthz https://munshi-agent.onrender.com/health https://munshi-mock-tools.onrender.com/health; do printf '%s  HEAD %s  GET %s\n' "$u" "$(curl -s -o /dev/null -m 90 -I -w '%{http_code} %{time_total}s' "$u")" "$(curl -s -o /dev/null -m 90 -w '%{http_code} %{time_total}s' "$u")"; done
+~~~~
+
+<details><summary>Result</summary>
+
+~~~~
+https://munshi-agent.onrender.com/healthz  HEAD 200 0.536155s  GET 200 0.471183s
+https://munshi-agent.onrender.com/health  HEAD 405 0.523933s  GET 200 0.446120s
+https://munshi-mock-tools.onrender.com/health  HEAD 405 0.492800s  GET 200 0.614618s
+~~~~
+
+</details>
+
+**Tool: Bash**
+
+`Read health response bodies`
+~~~~
+curl -s -m 30 https://munshi-mock-tools.onrender.com/health; echo; curl -s -m 30 https://munshi-agent.onrender.com/healthz
+~~~~
+
+<details><summary>Result</summary>
+
+~~~~
+{"status":"ok"}
+{"status":"ok"}
+~~~~
+
+</details>
+
+### Claude · 2026-12-09 17:26 UTC
+
+Yes, it's worth doing. A ping every 5 minutes stops Render's free services from sleeping after 15 idle minutes, and that sleep is the main cold-start risk during grading. The pings don't spend any Groq tokens. I checked both URLs just now:
+
+| URL | HEAD | GET |
+|---|---|---|
+| `https://munshi-agent.onrender.com/healthz` | 200 | 200 |
+| `https://munshi-mock-tools.onrender.com/health` | **405** | 200 |
+
+Set them up like this:
+
+1. **Agent:** monitor type **HTTP(s)**, URL `https://munshi-agent.onrender.com/healthz`, interval 5 minutes. HEAD works there.
+2. **Mock tools:** monitor type **Keyword**, URL `https://munshi-mock-tools.onrender.com/health`, keyword `ok`, alert when the keyword is missing, interval 5 minutes.
+   - The starter kit's mock server only answers GET, so a plain HTTP monitor may send HEAD, get 405, and report it as down.
+   - A Keyword monitor reads the page body, so it always uses GET.
+   - This avoids changing `mock-tools/`.
+
+**Warning about free hours:** Render's free plan gives 750 instance hours per workspace per month. Keeping both services awake uses 48 hours a day, so the allowance runs out after about 15 days (fewer if some hours are already used this month). When it runs out, Render suspends both services until the next month. Turn the monitors on for the grading window and pause them afterwards, or move one service to a paid plan.
+
+### User · 2026-12-09 17:28 UTC
+
+update the readme and all the docs and commit
+
+**Tool: Bash**
+
+`Verify live deploy and find doc spots to update`
+~~~~
+cd "/Users/kartikgupta/Desktop/Self/Self Made Projects/Trackaroo_Starter_Kit" && curl -s -m 60 https://munshi-agent.onrender.com/app | grep -c 'live-btn'; curl -s -m 60 https://munshi-agent.onrender.com/cockpit/access; echo; curl -s -m 60 https://munshi-agent.onrender.com/health | python3 -c 'import json,sys;c=json.load(sys.stdin)["config"];print(c["llm_api_key_set"], c["mock_tools_url"], c["llm_model"])'; grep -n -i 'render\|<agent-url>\|uptime\|sleep' README.md agent/README.md DECISIONS.md ai-logs/README.md
+~~~~
+
+<details><summary>Result</summary>
+
+~~~~
+1
+{"ai_on":true,"ai_suggestions":true,"live_runs_left_today":20,"no_credits_left":false}
+True https://munshi-mock-tools.onrender.com openai/gpt-oss-120b
+DECISIONS.md:51:  when the server restarts (Render's disk is not kept).
+README.md:9:Replace `<agent-url>` with the Render URL (for example `https://munshi-agent.onrender.com`).
+README.md:13:| Landing page | `<agent-url>/` |
+README.md:14:| Advisor desk (no access code) | `<agent-url>/app` |
+README.md:15:| Liveness | `<agent-url>/healthz` |
+README.md:16:| Agent | `POST <agent-url>/process` |
+README.md:17:| Reply draft for a ticket | `POST <agent-url>/suggest_reply` |
+README.md:20:curl -s <agent-url>/healthz
+README.md:21:curl -s -X POST <agent-url>/process -H 'content-type: application/json' -d @dev/labelled/threads/D001.json
+README.md:23:The free Render plan sleeps after 15 minutes without traffic. The first call after that can take about a minute.
+README.md:46:| `MOCK_TOOLS_URL` | yes | the tool server: `http://mock-tools:8081` in Docker Compose, its public URL on Render |
+agent/README.md:6:quota use) for uptime monitors such as UptimeRobot and for platform health checks.
+agent/README.md:36:- **Hosting:** on Render the disk is ephemeral. The database is lost on every redeploy or restart. The demo
+agent/README.md:98:| `COCKPIT_DB_PATH` | `<tmp>/service-desk-cockpit.sqlite3` | cockpit SQLite file (ephemeral on Render) |
+~~~~
+
+</details>
+
+### Claude · 2026-12-09 17:28 UTC
+
+Live deploy runs the latest code. Updating README (real URLs, Render setup, uptime monitors), agent README and DECISIONS.
+
+**Tool: Bash**
+
+`Read README live section and agent README head`
+~~~~
+cd "/Users/kartikgupta/Desktop/Self/Self Made Projects/Trackaroo_Starter_Kit" && sed -n 1,12p agent/README.md; sed -n 7,24p README.md
+~~~~
+
+<details><summary>Result</summary>
+
+~~~~
+# Service desk agent
+
+`POST /process` takes one conversation thread (`schema/thread.schema.json`) and returns one ticket
+(`schema/ticket.schema.json`). `GET /health` reports the running configuration (never the API key) and the
+`/suggest_reply` usage counters. `GET|HEAD /healthz` is a bare liveness check (`{"status": "ok"}`, no model, tool or
+quota use) for uptime monitors such as UptimeRobot and for platform health checks.
+
+`POST /suggest_reply` takes `{"thread": <thread>, "ticket": <the ticket /process returned>}` and returns a
+reply **draft for the advisor to review**: `{draft, source: "model"|"template", fallback_reason,
+review_required: true, auto_send: false, grounded_on, slot_check, language, usage}`. It never sends anything,
+never creates or changes a ticket, and `/process` never calls it.
+- Voice: the dealership employee writing to the customer in first person, in the customer's language. It
+
+## Live
+Replace `<agent-url>` with the Render URL (for example `https://munshi-agent.onrender.com`).
+
+| What | URL |
+|---|---|
+| Landing page | `<agent-url>/` |
+| Advisor desk (no access code) | `<agent-url>/app` |
+| Liveness | `<agent-url>/healthz` |
+| Agent | `POST <agent-url>/process` |
+| Reply draft for a ticket | `POST <agent-url>/suggest_reply` |
+
+```bash
+curl -s <agent-url>/healthz
+curl -s -X POST <agent-url>/process -H 'content-type: application/json' -d @dev/labelled/threads/D001.json
+```
+The free Render plan sleeps after 15 minutes without traffic. The first call after
+… [30 more characters trimmed]
+~~~~
+
+</details>
+
+**Tool: Bash**
+
+`Put real URLs, hosting and uptime notes in docs`
+~~~~
+cd "/Users/kartikgupta/Desktop/Self/Self Made Projects/Trackaroo_Starter_Kit" && python3 - <<'PYEOF'
+from pathlib import Path
+def edit(path, reps):
+    p = Path(path); t = p.read_text()
+    for old, new in reps:
+        assert t.count(old) == 1, (path, old[:80])
+        t = t.replace(old, new)
+    p.write_text(t)
+
+edit("README.md", [
+('''## Live
+Replace `<agent-url>` with the Render URL (for example `https://munshi-agent.onrender.com`).
+
+| What | URL |
+|---|---|
+| Landing page | `<agent-url>/` |
+| Advisor desk (no access code) | `<agent-url>/app` |
+| Liveness | `<agent-url>/healthz` |
+| Agent | `POST <agent-url>/process` |
+| Reply draft for a ticket | `POST <agent-url>/suggest_reply` |
+
+```bash
+curl -s <agent-url>/healthz
+curl -s -X POST <agent-url>/process -H 'content-type: application/json' -d @dev/labelled/threads/D001.json
+```
+The free Render plan sleeps after 15 minutes without traffic. The first call after that can take about a minute.
+''', '''## Live
+| What | URL |
+|---|---|
+| Landing page | https://munshi-agent.onrender.com/ |
+| Advisor desk (no access code) | https://munshi-agent.onrender.com/app |
+| Liveness | https://munshi-agent.onrender.com/healthz |
+| Agent | `POST https://munshi-agent.onrender.com/process` |
+| Reply draft for a ticket | `POST https://munshi-agent.onrender.com/suggest_reply` |
+| Mock tool server the agent calls | https://munshi-mock-tools.onrender.com/health |
+
+```bash
+A=https://munshi-agent.onrender.com
+curl -s $A/healthz
+curl -s -X POST $A/pro
+… [2,345 more characters trimmed]
+~~~~
+
+<details><summary>Result</summary>
+
+~~~~
+36:- **Hosting:** on Render (`https://munshi-agent.onrender.com`) the disk is ephemeral. The database is lost on every redeploy or restart. The demo
+- **Hosting:** on Render (`https://munshi-agent.onrender.com`) the disk is ephemeral. The database is lost on every redeploy or restart. The demo
+| `GET /cockpit/tickets?status=open\|all\|to_review\|taken\|with_manager\|done&attention=legal\|safety\|upset\|check\|any&how_soon=high\|medium\|low&origin=&q=` | the queue: legal, unsafe, upset and please-check first, then Urgent / Soon / No rush, oldest first; plus counts |
+| `GET /cockpit/tickets/{id}` | the chat with highlights, plain fields, advisor changes, "how we decided", notes, history, the reply, `agent_ticket` (as returned) and `current_ticket` (with changes) |
+| `POST /cockpit/tickets/{id}/status` | `{advisor, status: to_review\|taken\|with_manager\|done, note?}`: take it, pass to manager, mark done |
+| `POST /cockpit/tickets/{id}/changes` | `{advisor, field, value, reason?}` for topic, problem area, how soon, mood, needs manager, sales chance, day and time asked. Bookings can't be changed; add a note instead |
+| `POST /cockpit/tickets/{id}/reply/suggestion` | `{advisor, replace?}`: a reply to review; it never overwrites a saved reply unless `replace` is set |
+| `POST /cockpit/threads` | live run (daily cap, no code): process a new thread and store it with what was recorded while deciding |
+| `service_desk/risk_signals.py` | Regex backstops OR-ed with the model: injection, 
+… [285 more characters trimmed]
+~~~~
+
+</details>
+
+**Tool: Bash**
+
+`Rewrap agent README hosting bullet`
+~~~~
+cd "/Users/kartikgupta/Desktop/Self/Self Made Projects/Trackaroo_Starter_Kit" && python3 - <<'PYEOF'
+from pathlib import Path
+p = Path("agent/README.md"); t = p.read_text()
+i = t.index("- **Hosting:** on Render"); j = t.index("\n- **", i + 5)
+block = t[i:j]
+words = " ".join(block.split())
+lines, cur = [], ""
+for w in words.split(" "):
+    if len(cur) + len(w) + 1 > 116 and cur:
+        lines.append(cur); cur = "  " + w
+    else:
+        cur = (cur + " " + w) if cur else w
+lines.append(cur)
+p.write_text(t[:i] + "\n".join(lines) + t[j:])
+PYEOF
+sed -n 36,40p agent/README.md
+~~~~
+
+<details><summary>Result</summary>
+
+~~~~
+- **Hosting:** on Render (`https://munshi-agent.onrender.com`) the disk is ephemeral. The database is lost on every
+  redeploy or restart. The demo examples are loaded again at startup, but advisor work saved on the server is gone.
+- **Demo examples:** at startup the 60 conversations from `eval/runs/dev60-backend-checkpoint` load as
+  "Saved example". They come from the bundle `service_desk/demo_data/`, rebuilt with
+  `scripts/build_cockpit_seed.py`. Loading them makes no model or tool calls, and they carry no gold labels.
+~~~~
+
+</details>
+
+### Claude · 2026-12-09 17:28 UTC
+
+Re-exporting the AI logs so they include the deploy and uptime steps, then committing.
+
+**Tool: Bash**
+
+`Refresh ai-logs, scan for leaks, run tests`
+~~~~
+cd "/Users/kartikgupta/Desktop/Self/Self Made Projects/Trackaroo_Starter_Kit" && python3 - <<'PYEOF'
+from pathlib import Path
+p = Path("ai-logs/README.md"); t = p.read_text()
+reps = [
+('''Then a polish and verification pass, fixes from the audit, the desk without an access code (with "No AI credits left" messages), and this export. |''',
+ '''Then a polish and verification pass, fixes from the audit, the desk without an access code (with "No AI credits left" messages), this export, and the Render deploy with UptimeRobot checks. |'''),
+('''The export was made just before the final commit, so the last steps of session 2 (commit, push, deploy notes) are not in it.''',
+ '''The export was refreshed just before the commit that last changed this folder, so the last few replies of session 2 are not in it.'''),
+]
+for old, new in reps:
+    assert t.count(old) == 1, old[:60]
+    t = t.replace(old, new)
+p.write_text(t)
+PYEOF
+python3 -I /Users/kartikgupta/.claude/jobs/f50eb1be/tmp/export_logs.py ~/.claude/projects/-Users-kartikgupta-Desktop-Self-Self-Made-Projects-Trackaroo-Starter-Kit "$PWD" | tail -1; python3 - <<'EOF'
+import re, pathlib
+key = next(l.split("=", 1)[1].strip() for l in open(".env") if l.startswith("LLM_API_KEY="))
+t = "".join(f.read_text() for f in pathlib.Path("ai-logs").glob("*"))
+print("[REDACTED_GROQ_KEY]:", t.count("[REDACTED_GROQ_KEY]"), "| literal key:", t.count(key), "| name/domain:", len(re.findall(r"[domain redacted]|[name redacted]", t, re.I)),
+      "| real-looking keys:", len(re.findall(r"\bsk-[A-Za-z
+… [159 more characters trimmed]
 ~~~~
