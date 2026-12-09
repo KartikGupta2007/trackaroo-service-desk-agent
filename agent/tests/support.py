@@ -49,7 +49,7 @@ def llm_out(**overrides):
                 customer_name=None, issue_category="periodic_service", mood="neutral", positive_words=None,
                 slot_requested=True, slot_date="2027-01-16", slot_window="afternoon", deadline_date=None,
                 this_week=False, car_stuck=False, unsafe=False, help_now=False, escalation_reason="none",
-                lead_interest="none", lead_evidence=[], injection=False)
+                lead_interest="none", lead_evidence=[], injection=False, noise="none")
     return {**base, **overrides}
 
 

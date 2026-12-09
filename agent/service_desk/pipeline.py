@@ -2,6 +2,7 @@
 import asyncio
 import json
 import logging
+import re
 import time
 from datetime import datetime
 
@@ -13,6 +14,7 @@ from service_desk.rules import (LEGAL_RE, INJECTION_RE, find_reg, has_letters, i
                                 parse_date, public_review_threat, resolve_vehicle, urgency, vehicle_matches)
 
 log = logging.getLogger(__name__)
+_PICKUP_RE = re.compile(r"pick\s*-?\s*up|uthwa|uthva|उठवा|पिकअप|le\s+ja(o|iye|na)\b|collect", re.I)
 
 
 async def _lookup_by_phone(thread, tools, deadline):
@@ -48,6 +50,21 @@ async def _extract(thread, customer, now, llm, usage, deadline):
     except (LLMError, InvalidOutput) as e:
         log.warning("thread %s: LLM fallback (%s: %s)", thread["thread_id"], type(e).__name__, e)
         return None, f"{type(e).__name__}: {e}"
+
+
+def _intent(out, customer_slot, customer_text):
+    """The model's intent with two deterministic corrections.
+
+    - spam and wrong numbers are "other";
+    - a buying question tacked on to a booking never erases it: if the model says "other" with a lead
+      but also a slot request the customer's own words back, the thread is a booking.
+    """
+    if out is None or out["noise"] != "none":
+        return "other"
+    if out["intent"] == "other" and out["lead_interest"] != "none" and out["slot_requested"] and customer_slot.dates:
+        # shortcut: a moved booking is labelled service_booking here (intent only; the slot is the same)
+        return "pickup_drop" if _PICKUP_RE.search(customer_text) else "service_booking"
+    return out["intent"]
 
 
 def _escalation_reason(out, customer_text, review_threat):
@@ -101,15 +118,18 @@ async def process_thread(thread, tools, llm, settings):
 
     reg = (norm_reg(out["vehicle_reg"]) if out else None) or text_reg
     vehicle, vehicle_ambiguous = resolve_vehicle(customer, reg, out and out["vehicle_model"])
-    intent = out["intent"] if out else "other"
-    issue = out["issue_category"] if out else "none"
+    noise = out["noise"] if out else "none"
     customer_slot = read_slot(thread, now)
-    hold = bool(out and out["intent_ambiguous"]) or vehicle_ambiguous  # never book while anything is unclear
+    intent = _intent(out, customer_slot, customer_text)
+    issue = out["issue_category"] if out and noise == "none" else "none"
+    # spam and wrong numbers are answered as "other", not handed to a human as ambiguous
+    ambiguous = noise == "none" and (bool(out and out["intent_ambiguous"]) or vehicle_ambiguous)
+    hold = ambiguous  # never book while anything is unclear
     slot = resolve_slot(out, intent, customer_slot, now, settings.booking_start, settings.booking_end, hold=hold)
     reason = _escalation_reason(out, customer_text, review_threat)
     escalate = reason != "none"
     insurance_expiry = parse_date(vehicle.get("insurance_expiry")) if vehicle and intent == "insurance_renewal" else None
-    interest = out["lead_interest"] if out else "none"
+    interest = out["lead_interest"] if out and noise == "none" else "none"
     evidence = [q for q in out["lead_evidence"] if is_quote_of(q, customer_text)] if out and interest != "none" else []
     customer_id = customer["customer_id"] if customer else None
 
@@ -120,12 +140,12 @@ async def process_thread(thread, tools, llm, settings):
     if booking.failed:
         log.error("thread %s: create_ticket failed after retries; no ticket_id reported", thread["thread_id"])
 
-    needs_human = bool(out is None or out["intent_ambiguous"] or slot.unclear or vehicle_ambiguous
-                       or booking.failed)
+    needs_human = bool(out is None or ambiguous or slot.unclear or booking.failed)
     log.info(json.dumps({"thread_id": thread["thread_id"], "llm_calls": usage.llm_calls,
                          "tokens": usage.prompt_tokens + usage.completion_tokens,
                          "latency_ms": round((time.monotonic() - t0) * 1000), "llm_error": llm_error,
-                         "booking": booking.status, "slot_note": slot.note, "slot_source": customer_slot.source,
+                         "intent": intent, "noise": noise, "booking": booking.status, "slot_note": slot.note,
+                         "slot_source": customer_slot.source,
                          "review_threat": review_threat, "ticket_failed": booking.failed,
                          "needs_human": needs_human}))
     return {

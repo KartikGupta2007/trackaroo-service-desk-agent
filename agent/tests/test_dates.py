@@ -147,7 +147,8 @@ def test_date_phrases_for_the_prompt():
     "pehle gaadi sahi karo phir baat karna",
     "आप ही ले जाइए और ठीक करके वापस दीजिए",
     "theek ho jayega na kal tak?",
-    "jaldi kar do bas",  # an instruction, not a yes to the offer
+    "gaadi theek kar do jaldi",  # "kar do" naming a repair
+    "pehle AC saaf kar do",
 ])
 def test_repair_instruction_does_not_accept_a_dealer_offer(reply):
     dates, windows, source, _ = _slot(("c", "engine light on hai service ke baad"),
@@ -159,3 +160,17 @@ def test_repair_instruction_does_not_accept_a_dealer_offer(reply):
 def test_plain_agreement_still_accepts(reply):
     assert _slot(("c", "service karwani hai"), ("d", "kal subah khali hai"), ("c", reply))[:3] == (
         [d(14)], ["morning"], "accepted_offer")
+
+
+@pytest.mark.parametrize("reply", ["kar do", "haan ji kar dijiye", "jaldi kar do", "कर दीजिए", "book kar do please"])
+def test_kar_do_right_after_a_single_offer_accepts_it(reply):
+    assert _slot(("c", "service karwani hai"), ("d", "Friday subah khali hai, book karu?"), ("c", reply))[:3] == (
+        [d(15)], ["morning"], "accepted_offer")
+
+
+def test_kar_do_does_not_pick_between_several_options():
+    assert _slot(("c", "service karwani hai"), ("d", "Friday subah ya Monday shaam?"), ("c", "kar do"))[2] == "none"
+
+
+def test_kar_do_with_no_offer_before_it_is_nothing():
+    assert _slot(("c", "service karwani hai"), ("d", "Ji, gaadi ka number bhejiye"), ("c", "kar do"))[2] == "none"

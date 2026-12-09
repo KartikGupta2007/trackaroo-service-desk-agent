@@ -69,10 +69,19 @@ _ACCEPT_RE = re.compile(
     r"|chalega|chalo|book it|book kar\w*)\b"
     r"|\b(theek|thik|thek|sahi)\b" + _NOT_A_REPAIR +
     r"|हाँ|हां|ठीक(?!\s*(कर|करके|करो|करना|करवा|हो))|चलेगा|बुक कर|👍")
+# "kar do" after a single dealer offer means "go ahead", unless it names a repair ("theek kar do").
+_DO_IT_RE = re.compile(r"\b(?:kar\s*do|kardo|kar\s+dijiye|kar\s+dijie|kar\s+dena|kar\s+dein|kar\s+de)\b"
+                       r"|कर\s*(?:दो|दीजिए|दीजिये|दें|दे)(?!\S)")
+_REPAIR_WORDS = {"theek", "thik", "thek", "sahi", "repair", "fix", "saaf", "ठीक", "सही", "साफ"}
 _DEFER_RE = re.compile(
     r"\b(nahi|nahin|nhi|not|no(?!\s+(problem|issue|worries|tension))|soch\w*|batat[ai]|bataung[ai]|bata dung[ai]"
     r"|get back|check with|let me check|puch\w*|pooch\w*|later|baad mein|mushkil|difficult|let you know"
     r"|will confirm|confirm kar dung[ai])\b|नहीं|बाद में|सोच|बताता|बताती|बताऊँ|बताऊं|पूछ")
+
+
+def _agrees_to_offer(text):
+    """Contextual "go ahead": a "kar do" not preceded by a repair word ("theek kar do" means fix it)."""
+    return any(not (_REPAIR_WORDS & set(text[:m.start()].split()[-1:])) for m in _DO_IT_RE.finditer(text))
 
 
 def _normalise(text):
@@ -269,6 +278,12 @@ def read_message(text, today):
     )
 
 
+def mentioned_dates(text, today):
+    """Every date the text names, whatever its role (asked for, ruled out or a deadline)."""
+    tokens = _tokens(text)
+    return frozenset().union(*(m.dates for m in _merge_adjacent(tokens, _raw_mentions(tokens, today))))
+
+
 @dataclass(frozen=True)
 class SlotEvidence:
     dates: frozenset = frozenset()
@@ -293,7 +308,9 @@ def read_slot(thread, now):
             offer = (r.requests, r.windows) if (r.requests or r.windows) else None
             continue
         text = _normalise(msg["text"])
-        accepts, defers = bool(_ACCEPT_RE.search(text)), bool(_DEFER_RE.search(text))
+        defers = bool(_DEFER_RE.search(text))
+        single_offer = offer is not None and len(offer[0]) <= 1 and len(offer[1]) <= 1
+        accepts = bool(_ACCEPT_RE.search(text)) or (single_offer and _agrees_to_offer(text))
         if r.requests:
             dates, windows, source = r.requests, r.windows or windows, "customer"
             problem = "the customer's weekday and date disagree" if r.conflict else None

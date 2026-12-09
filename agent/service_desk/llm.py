@@ -87,6 +87,12 @@ class GroqClient:
             except ValueError:
                 pass
 
+    def window_tokens_left(self):
+        """Tokens left in the provider's minute window per the last response; None if unknown or reset."""
+        if self._tokens_left is None or time.monotonic() >= self._tokens_reset_at:
+            return None
+        return self._tokens_left
+
     async def _pace(self, needed_tokens, deadline):
         if self._tokens_left is None or self._tokens_left >= needed_tokens:
             return
@@ -96,19 +102,25 @@ class GroqClient:
             await self.sleep(wait)
         self._tokens_left = None  # stale now; the next response refreshes it
 
-    async def chat_json(self, messages, usage, deadline):
-        """Return the raw message content. Every request sent is counted in usage.llm_calls."""
+    async def chat_json(self, messages, usage, deadline, max_tokens=None, wait=True):
+        """Return the raw message content. Every request sent is counted in usage.llm_calls.
+
+        wait=False is for optional callers (reply drafts): no pacing sleep and no 429 retry, so they
+        never hold up /process; they get RateLimited instead.
+        """
         if not self.api_key:
             raise AuthError("LLM_API_KEY is empty")
+        max_tokens = max_tokens or self.max_tokens
         payload = {"model": self.model, "messages": messages, "temperature": 0,
-                   "max_tokens": self.max_tokens, "response_format": {"type": "json_object"}}
+                   "max_tokens": max_tokens, "response_format": {"type": "json_object"}}
         if "gpt-oss" in self.model:
             payload["reasoning_effort"] = "low"  # reasoning tokens count against the daily token cap
         # rough upper bound: ~3 chars per token for mixed Hindi/English, plus the completion cap
-        needed = len(json.dumps(messages, ensure_ascii=False)) // 3 + self.max_tokens
+        needed = len(json.dumps(messages, ensure_ascii=False)) // 3 + max_tokens
         n429, transient_left = 0, 1
         while True:
-            await self._pace(needed, deadline)
+            if wait:
+                await self._pace(needed, deadline)
             left = deadline - time.monotonic()
             if left <= 0:
                 raise RateLimited("thread budget spent") if n429 else LLMError("thread budget spent")
@@ -135,13 +147,15 @@ class GroqClient:
                 log.error("LLM auth failed (HTTP %s): check LLM_API_KEY", r.status_code)
                 raise AuthError(f"HTTP {r.status_code}")
             if r.status_code == 429:
-                wait = _retry_after(r)
-                wait = min(self.max_backoff_s, 2.0 ** n429) if wait is None else wait
+                delay = _retry_after(r)
+                delay = min(self.max_backoff_s, 2.0 ** n429) if delay is None else delay
                 n429 += 1
-                if time.monotonic() + wait >= deadline:
-                    raise RateLimited(f"429 x{n429}, next wait {wait:.1f}s exceeds thread budget")
-                log.warning("LLM 429, waiting %.1fs", wait)
-                await self.sleep(wait)
+                if not wait:
+                    raise RateLimited("429 and the caller does not wait")
+                if time.monotonic() + delay >= deadline:
+                    raise RateLimited(f"429 x{n429}, next wait {delay:.1f}s exceeds thread budget")
+                log.warning("LLM 429, waiting %.1fs", delay)
+                await self.sleep(delay)
                 continue
             if r.status_code >= 500 and transient_left:
                 transient_left -= 1

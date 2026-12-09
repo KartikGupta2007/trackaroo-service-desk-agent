@@ -15,6 +15,11 @@ class Settings:
     booking_start: date = date(2027, 1, 12)  # first and last bookable day (README: slot range)
     booking_end: date = date(2027, 2, 6)
     log_level: str = "INFO"
+    # POST /suggest_reply shares the provider key with /process, so it has its own hard caps
+    suggest_rpm: int = 6  # drafting requests per rolling minute (429 beyond)
+    suggest_daily_tokens: int = 20000  # LLM tokens per rolling 24 h (10% of Groq's free 200K/day), then templates
+    suggest_min_window_tokens: int = 3000  # skip the LLM when the provider's minute window is lower than this
+    suggest_max_tokens: int = 400  # completion cap per draft (gpt-oss reasoning tokens count here)
 
     @classmethod
     def from_env(cls, env=None):
@@ -34,6 +39,10 @@ class Settings:
             booking_start=date.fromisoformat(get("BOOKING_START", d.booking_start.isoformat())),
             booking_end=date.fromisoformat(get("BOOKING_END", d.booking_end.isoformat())),
             log_level=get("LOG_LEVEL", d.log_level),
+            suggest_rpm=int(get("SUGGEST_RPM", d.suggest_rpm)),
+            suggest_daily_tokens=int(get("SUGGEST_DAILY_TOKENS", d.suggest_daily_tokens)),
+            suggest_min_window_tokens=int(get("SUGGEST_MIN_WINDOW_TOKENS", d.suggest_min_window_tokens)),
+            suggest_max_tokens=int(get("SUGGEST_MAX_TOKENS", d.suggest_max_tokens)),
         )
 
     def public(self):

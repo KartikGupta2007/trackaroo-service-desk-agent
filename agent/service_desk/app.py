@@ -13,12 +13,15 @@ from service_desk.config import Settings
 from service_desk.extraction import PROMPT_SHA256
 from service_desk.llm import GroqClient
 from service_desk.pipeline import process_thread
+from service_desk.reply import DraftBudget, suggest_reply, ticket_error
 from service_desk.tools import ToolsClient
 
 settings = Settings.from_env()
 logging.basicConfig(level=settings.log_level, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 _THREAD_KEYS = {"thread_id", "dealership", "now", "messages"}
 _MESSAGE_KEYS = {"id", "channel", "sender", "phone", "ts", "type", "text"}
+drafts = DraftBudget(settings.suggest_rpm, settings.suggest_daily_tokens)  # /suggest_reply's own quota
+_processing = 0  # /process requests in flight; drafts never use the model while one runs
 
 
 @asynccontextmanager
@@ -50,7 +53,8 @@ def thread_error(thread):
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "config": {**settings.public(), "prompt_sha256": PROMPT_SHA256}}
+    return {"status": "ok", "config": {**settings.public(), "prompt_sha256": PROMPT_SHA256},
+            "suggest_reply_usage": drafts.snapshot()}
 
 
 @app.post("/process")
@@ -62,4 +66,32 @@ async def process(request: Request):
     error = thread_error(thread)
     if error:
         return JSONResponse({"error": error}, status_code=422)
-    return await process_thread(thread, request.app.state.tools, request.app.state.llm, settings)
+    global _processing
+    _processing += 1
+    try:
+        return await process_thread(thread, request.app.state.tools, request.app.state.llm, settings)
+    finally:
+        _processing -= 1
+
+
+@app.post("/suggest_reply")
+async def suggest(request: Request):
+    """Draft a reply for the advisor to review. Body: {"thread": <thread>, "ticket": <ticket from /process>}.
+
+    Never sends anything, never creates or changes a ticket, and is never called by /process.
+    """
+    try:
+        body = await request.json()
+    except ValueError:
+        return JSONResponse({"error": "body is not JSON"}, status_code=400)
+    if not isinstance(body, dict):
+        return JSONResponse({"error": "body must be {thread, ticket}"}, status_code=422)
+    error = thread_error(body.get("thread")) or ticket_error(body.get("ticket"), body["thread"])
+    if error:
+        return JSONResponse({"error": error}, status_code=422)
+    wait = drafts.admit()
+    if wait is not None:
+        return JSONResponse({"error": "draft rate limit reached"}, status_code=429,
+                            headers={"Retry-After": str(int(wait + 0.999))})
+    return await suggest_reply(body["thread"], body["ticket"], request.app.state.llm, drafts, settings,
+                               busy=_processing > 0)
