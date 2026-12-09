@@ -39,6 +39,7 @@ Storage and endpoints for the advisor cockpit UI. `POST /process` is not changed
 | Endpoint | What it does |
 |---|---|
 | `GET /cockpit/access` | which live features are on for this caller; live runs left today |
+| `GET /cockpit/options` | the fields an advisor may change, with their choices in plain words |
 | `GET /cockpit/tickets?status=open\|all\|to_review\|taken\|with_manager\|done&attention=legal\|safety\|upset\|check\|any&how_soon=high\|medium\|low&origin=&q=` | the queue: legal, unsafe, upset and please-check first, then Urgent / Soon / No rush, oldest first; plus counts |
 | `GET /cockpit/tickets/{id}` | the chat with highlights, plain fields, advisor changes, "how we decided", notes, history, the reply, `agent_ticket` (as returned) and `current_ticket` (with changes) |
 | `POST /cockpit/tickets/{id}/notes` | `{advisor, text}` |
@@ -66,6 +67,7 @@ Storage and endpoints for the advisor cockpit UI. `POST /process` is not changed
 | `service_desk/cockpit_store.py` | Cockpit SQLite storage: conversations, advisor activity, reply drafts, demo seeding |
 | `service_desk/cockpit_view.py` | Plain-word labels, queue order, advisor changes on top of the agent ticket, highlights |
 | `service_desk/cockpit_api.py` | `/cockpit/...` routes, access token and live-run cap |
+| `service_desk/web/` | Landing page (`/`) and advisor desk (`/app`): plain HTML, CSS and JS, no build step |
 | `service_desk/demo_data/` | Saved dev examples for the cockpit (built by `scripts/build_cockpit_seed.py`) |
 | `service_desk/reply_drafts.py` | `/suggest_reply`: grounded drafts, the deterministic draft guard, templates, draft quota |
 | `tests/` | Unit tests: `harness.py` runs the mock tools in-process and scripts Groq; `test_live.py` is opt-in |

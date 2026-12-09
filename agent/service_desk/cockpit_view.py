@@ -69,6 +69,15 @@ def slot_text(slot):
     return f"{d:%a} {d.day} {d:%b}, {slot['window']}"
 
 
+def change_options():
+    """Every field an advisor may change, with its choices in plain words (for the UI's pickers)."""
+    labels = {"intent": TOPIC, "issue_category": PROBLEM_AREA, "urgency": HOW_SOON, "mood": MOOD,
+              "escalation_reason": MANAGER_REASON, "sales_interest": SALES}
+    return {field: {"label": label, "choices": None if allowed is None else
+                    [{"value": v, "label": labels[field][v]} for v in allowed]}
+            for field, (label, allowed) in EDITABLE.items()}
+
+
 def change_error(field, value):
     """Why an advisor change is not allowed, or None."""
     if field not in EDITABLE:
@@ -152,6 +161,7 @@ def queue_item(conv, changes, has_reply):
         "customer": f"Customer {t['customer_id']}" if t["customer_id"] else "New customer",
         "phone": customer[0]["phone"] if customer else None,
         "car": " · ".join(x for x in (v.get("model"), v.get("reg_number")) if x) or "Car not known",
+        "car_model": v.get("model"), "plate": v.get("reg_number"),
         "topic": TOPIC[t["intent"]],
         "attention": {"level": level, "label": ATTENTION[level]},
         "how_soon": {"level": t["urgency"], "label": HOW_SOON[t["urgency"]]},
@@ -169,8 +179,10 @@ def queue_item(conv, changes, has_reply):
 
 
 def queue_order(item):
-    """Open first; then legal, unsafe, upset, please-check; then Urgent, Soon, No rush; oldest first."""
-    return (item["review"]["status"] == "done", _ATTENTION_ORDER.index(item["attention"]["level"]),
+    """Open first, then with manager, then done; within each: legal, unsafe, upset, please-check;
+    then Urgent, Soon, No rush; oldest first."""
+    status = item["review"]["status"]
+    return (status == "done", status == "with_manager", _ATTENTION_ORDER.index(item["attention"]["level"]),
             _SOON_ORDER.index(item["how_soon"]["level"]), item["received_at"])
 
 

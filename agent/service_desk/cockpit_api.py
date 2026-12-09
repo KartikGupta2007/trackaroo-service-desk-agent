@@ -88,6 +88,11 @@ def build_router(settings, drafts, busy, running, thread_error):
         return {"live_runs": allowed and left > 0, "live_runs_left_today": left if allowed else 0,
                 "ai_suggestions": allowed}
 
+    @router.get("/options")
+    async def options():
+        return {"changes": view.change_options(), "review_statuses": view.REVIEW,
+                "reply_statuses": view.REPLY}
+
     @router.get("/tickets")
     async def tickets(request: Request, status: str = "open", attention: str | None = None,
                       how_soon: str | None = None, origin: str | None = None, q: str | None = None,
@@ -100,7 +105,8 @@ def build_router(settings, drafts, busy, running, thread_error):
         changes, with_reply = store.changes_by_conversation(), store.conversations_with_drafts()
         # shortcut: filters and order run in Python over every row; fine for a demo-sized store
         items = [view.queue_item(c, changes.get(c["id"], []), c["id"] in with_reply) for c in store.conversations()]
-        counts = {"to_review": sum(i["review"]["status"] == "to_review" for i in items),
+        counts = {"open": sum(i["review"]["status"] in view.OPEN_STATUSES for i in items),
+                  "to_review": sum(i["review"]["status"] == "to_review" for i in items),
                   "urgent": sum(i["how_soon"]["level"] == "high" and i["review"]["status"] in view.OPEN_STATUSES
                                 for i in items),
                   "needs_attention": sum(i["attention"]["level"] != "none" and i["review"]["status"] in view.OPEN_STATUSES

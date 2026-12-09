@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Munshi – advisor desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,400..800&family=Mukta:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/base.css">
+  <link rel="stylesheet" href="/assets/cockpit.css">
+  <script src="/assets/cockpit.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="/">Munshi</a>
+    <nav class="tabs" aria-label="Lists">
+      <button type="button" data-tab="open" aria-pressed="true">All open <b data-count="open"></b></button>
+      <button type="button" data-tab="urgent" aria-pressed="false">Urgent <b data-count="urgent"></b></button>
+      <button type="button" data-tab="with_manager" aria-pressed="false">With manager <b data-count="with_manager"></b></button>
+      <button type="button" data-tab="done" aria-pressed="false">Done <b data-count="done"></b></button>
+    </nav>
+    <label class="search">
+      <span class="sr-only">Search chats</span>
+      <input type="search" id="search" placeholder="Search plate or phone" autocomplete="off">
+    </label>
+    <div class="who">
+      <button type="button" id="who-btn" class="bar-btn">You: <b id="who-name">not set</b></button>
+      <button type="button" id="access-btn" class="bar-btn">AI replies: <b id="access-state">off</b></button>
+    </div>
+  </header>
+
+  <main class="desk" id="desk">
+    <section class="queue" aria-labelledby="queue-title">
+      <h2 id="queue-title" class="sr-only">Chats to handle</h2>
+      <p class="queue-hint" id="queue-hint"></p>
+      <ol class="queue-list" id="queue"></ol>
+    </section>
+    <section class="detail" id="detail" aria-label="Selected chat">
+      <p class="detail-empty">Pick a chat from the list. The most urgent one is at the top.</p>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="who-dialog" aria-labelledby="who-title">
+    <form method="dialog" id="who-form">
+      <h2 id="who-title">Who is at this desk?</h2>
+      <p>Your name goes on every note and change you make.</p>
+      <label>Your name <input id="who-input" name="name" required maxlength="60" autocomplete="name"></label>
+      <div class="dialog-actions"><button class="btn primary" value="save">Start</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="access-dialog" aria-labelledby="access-title">
+    <form method="dialog" id="access-form">
+      <h2 id="access-title">AI replies</h2>
+      <p>Without an access code you get simple replies built from the job card. With the code from your
+        manager, Munshi writes a suggested reply with AI. Either way, you read it and copy it yourself.</p>
+      <label>Access code <input id="access-input" name="code" type="password" autocomplete="off"></label>
+      <div class="dialog-actions">
+        <button class="btn quiet" value="remove">Remove code</button>
+        <button class="btn primary" value="save">Save code</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

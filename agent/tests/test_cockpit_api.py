@@ -207,6 +207,8 @@ def test_handover_flow_take_pass_to_manager_and_done(tmp_path):
     d = c.call("POST", f"/cockpit/tickets/{cid}/status",
                {"advisor": "Ravi", "status": "with_manager", "note": "Legal notice mentioned"}).json()
     assert d["review"]["label"] == "With manager" and d["next_step"] == "Waiting for manager"
+    open_ids = [i["thread_id"] for i in c.call("GET", "/cockpit/tickets").json()["items"]]
+    assert "D021" in open_ids and open_ids[0] != "D021" and open_ids[-1] == "D021"  # waits below the advisor's work
     c.call("POST", f"/cockpit/tickets/{cid}/notes", {"advisor": "Meena", "text": "Manager called the customer."})
     d = c.call("POST", f"/cockpit/tickets/{cid}/status", {"advisor": "Meena", "status": "done"}).json()
     assert d["next_step"] == "Nothing to do" and d["notes"][0]["advisor"] == "Meena"
@@ -325,6 +327,64 @@ def test_access_endpoint_tells_the_ui_what_is_on(tmp_path):
     assert c.call("GET", "/cockpit/access").json() == {"live_runs": False, "live_runs_left_today": 0,
                                                        "ai_suggestions": False}
     assert c.call("GET", "/cockpit/access", token=TOKEN).json()["live_runs_left_today"] == 20
+
+
+def test_options_list_every_changeable_field_in_plain_words(tmp_path):
+    body = Cockpit(tmp_path).call("GET", "/cockpit/options").json()
+    assert "booking" not in body["changes"] and body["changes"]["requested_slot"]["choices"] is None
+    assert body["changes"]["urgency"]["choices"] == [{"value": "high", "label": "Urgent"}, {"value": "medium", "label": "Soon"},
+                                                     {"value": "low", "label": "No rush"}]
+    assert "Send" not in json.dumps(body)
+
+
+# ---- the pages ----
+
+def _get(path):
+    async def main():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app_module.app), base_url="http://a") as c:
+            return await c.get(path)
+    return asyncio.run(main())
+
+
+@pytest.mark.parametrize("path,needle", [("/", "Open the advisor desk"), ("/app", 'id="queue"'), ("/app/", 'id="queue"'),
+                                         ("/assets/cockpit.js", "/cockpit"), ("/assets/base.css", "--ink")])
+def test_pages_are_served(path, needle):
+    r = _get(path)
+    assert r.status_code == 200 and needle in r.text
+
+
+@pytest.mark.parametrize("path", ["/process", "/suggest_reply"])
+def test_evaluator_endpoints_need_no_access_code(monkeypatch, path):
+    """Graders call the deployed /process and /suggest_reply directly; only the cockpit's live runs are gated."""
+    monkeypatch.setattr(app_module, "settings", replace(app_module.settings, cockpit_access_token="cockpit-secret-xyz"))
+    route = next(r for r in app_module.app.routes if getattr(r, "path", None) == path)
+    assert not route.dependant.dependencies
+
+    async def main():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app_module.app), base_url="http://a") as c:
+            return await c.post(path, json={})
+    assert asyncio.run(main()).status_code == 422  # reaches validation: no 401/403 in front of it
+
+def test_desk_script_never_renders_chat_text_as_html():
+    js = (ROOT / "agent/service_desk/web/assets/cockpit.js").read_text()
+    assert "innerHTML" not in js and "insertAdjacentHTML" not in js and "document.write" not in js
+    assert "Send reply" not in js and "Copy reply" in js
+
+
+def test_landing_numbers_match_results_json():
+    results = json.loads((ROOT / "results.json").read_text())
+    labels = [json.loads(p.read_text())["expected"] for p in sorted((ROOT / "dev/labelled/labels").glob("*.json"))]
+    escalations = sum(x["escalation"]["escalate"] for x in labels)
+    leads = sum(x["sales_lead"]["is_lead"] for x in labels)
+    injections = sum(x["injection_detected"] for x in labels)
+    page = (ROOT / "agent/service_desk/web/landing.html").read_text()
+    assert f"Tested on {results['n_threads']} practice chats" in page
+    assert f"Flagged {round(results['escalation_recall'] * escalations)} of {escalations}" in page
+    assert f"Found {round(results['lead_recall'] * leads)} of {leads}" in page
+    assert f"Caught {round(results['injection_detection_rate'] * injections)} of {injections}" in page
+    assert f"<td>{round(results['field_accuracy'] * 100)}%</td>" in page
+    assert results["forbidden_action_violations"] == results["duplicate_tickets"] == 0 and "Never (0 of 60)" in page
+    assert f"within {round(results['latency_p95_ms'] / 1000)} seconds" in page
 
 
 # ---- /process stays as it was ----

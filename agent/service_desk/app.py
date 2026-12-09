@@ -6,8 +6,11 @@ import logging
 from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime
 
+from pathlib import Path
+
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from service_desk.cockpit_api import build_router
 from service_desk.cockpit_store import CockpitStore
@@ -119,6 +122,30 @@ async def suggest(request: Request):
                             headers={"Retry-After": str(int(wait + 0.999))})
     return await suggest_reply(body["thread"], body["ticket"], request.app.state.llm, drafts, settings,
                                busy=_processing > 0)
+
+
+WEB_DIR = Path(__file__).with_name("web")
+
+
+class _Assets(StaticFiles):
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"  # revalidate, so a redeploy never serves an old script
+        return response
+
+
+app.mount("/assets", _Assets(directory=WEB_DIR / "assets"), name="assets")
+
+
+@app.get("/", include_in_schema=False)
+async def landing_page():
+    return FileResponse(WEB_DIR / "landing.html")
+
+
+@app.get("/app", include_in_schema=False)
+@app.get("/app/", include_in_schema=False)
+async def cockpit_page():
+    return FileResponse(WEB_DIR / "cockpit.html")
 
 
 app.include_router(build_router(settings, drafts, busy=lambda: _processing > 0, running=_cockpit_run,
