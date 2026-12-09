@@ -26,7 +26,7 @@
     </label>
     <div class="who">
       <button type="button" id="who-btn" class="bar-btn">You: <b id="who-name"></b></button>
-      <button type="button" id="access-btn" class="bar-btn">AI replies: <b id="access-state">off</b></button>
+      <span id="ai-state" class="bar-note" role="status">AI: <b>…</b></span>
     </div>
   </header>
 
@@ -34,7 +34,10 @@
     <section class="board-view" id="board-view" aria-labelledby="board-title">
       <div class="board-bar">
         <div>
-          <h1 id="board-title">Customer chats</h1>
+          <div class="board-head">
+            <h1 id="board-title">Customer chats</h1>
+            <button type="button" class="btn primary" id="live-btn">+ Test a live chat</button>
+          </div>
           <p class="queue-hint" id="queue-hint"></p>
         </div>
         <div class="kinds" role="group" aria-label="Show only">
@@ -61,15 +64,34 @@
     </form>
   </dialog>
 
-  <dialog id="access-dialog" aria-labelledby="access-title">
-    <form method="dialog" id="access-form">
-      <h2 id="access-title">AI replies</h2>
-      <p>Without an access code you get simple replies built from the job card. With the code from your
-        manager, Munshi writes a suggested reply with AI. Either way, you read it and copy it yourself.</p>
-      <label>Access code <input id="access-input" name="code" type="password" autocomplete="off"></label>
+  <dialog id="live-dialog" aria-labelledby="live-title">
+    <form id="live-form" novalidate>
+      <h2 id="live-title">Test a live chat</h2>
+      <p>Munshi reads the chat with AI, makes a job card and puts it on the board. Nothing is sent to anyone.
+        <span id="live-left"></span></p>
+      <fieldset class="live-mode">
+        <legend class="sr-only">How to give the chat</legend>
+        <label><input type="radio" name="live-mode" value="message" checked> Type a message</label>
+        <label><input type="radio" name="live-mode" value="json"> Paste chat JSON</label>
+      </fieldset>
+      <div id="live-message" class="live-fields">
+        <label>Customer's message
+          <textarea id="live-text" rows="3" maxlength="2000" placeholder="Dzire ki service Saturday dopahar mein karwani hai"></textarea></label>
+        <div class="live-row">
+          <label>Phone <input id="live-phone" inputmode="tel" autocomplete="off" placeholder="+91 89280 43132"></label>
+          <label>Car number (if any) <input id="live-car" autocomplete="off" placeholder="KA 51 JX 1253"></label>
+        </div>
+        <p class="hint">Dates like “kal” are read from Wed 13 Jan 2027, today in the demo booking calendar.
+          <button type="button" class="link" id="live-example">Fill in an example</button></p>
+      </div>
+      <div id="live-json" class="live-fields" hidden>
+        <label>One chat, as POST /process takes it
+          <textarea id="live-thread" rows="9" spellcheck="false" placeholder='{"thread_id": "...", "dealership": "...", "now": "...", "messages": [...]}'></textarea></label>
+      </div>
+      <p class="live-error" id="live-error" role="alert"></p>
       <div class="dialog-actions">
-        <button class="btn quiet" value="remove">Remove code</button>
-        <button class="btn primary" value="save">Save code</button>
+        <button type="button" class="btn quiet" id="live-cancel">Cancel</button>
+        <button type="submit" class="btn primary" id="live-run">Read this chat</button>
       </div>
     </form>
   </dialog>

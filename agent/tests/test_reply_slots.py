@@ -16,7 +16,7 @@ from service_desk.config import Settings
 from service_desk.reply_drafts import DraftBudget, draft_problems, suggest_reply, template
 from service_desk.slot_offers import HOURS, check_slots, nearest_open
 from service_desk.tools_client import ToolsClient
-from test_cockpit_api import TOKEN, Cockpit
+from test_cockpit_api import Cockpit
 from test_reply_drafts import Model, says, ticket
 
 SETTINGS = Settings()
@@ -193,9 +193,9 @@ def test_saved_example_is_checked_against_the_demo_booking_system(tmp_path, unto
 
 
 def test_live_chat_is_checked_against_the_live_booking_system(tmp_path, untouched):
-    c = Cockpit(tmp_path, ok(slot_window="morning"), token=TOKEN)
+    c = Cockpit(tmp_path, ok(slot_window="morning"))
     th = customer_thread("Dzire ki service Saturday subah karwani hai", tid="LIVE-FULL")
-    d = c.call("POST", "/cockpit/threads", th, token=TOKEN).json()
+    d = c.call("POST", "/cockpit/threads", th).json()
     assert d["booking"]["state"] == "not_booked_yet"  # Saturday morning was full when the ticket was made
     mock.TICKETS.clear()  # the live run's own ticket; the draft below must add none
     r = c.call("POST", f"/cockpit/tickets/{d['id']}/reply/suggestion", {"advisor": "Ravi"}).json()

@@ -1,11 +1,11 @@
 """Advisor cockpit API (/cockpit/...): the queue, one conversation, notes, field changes, handovers,
-reply drafts, and gated live runs.
+reply drafts, and live runs.
 
-Nothing here changes POST /process. Live runs and AI reply suggestions spend the Groq key, so they need
-COCKPIT_ACCESS_TOKEN (sent as "Authorization: Bearer <token>") and live runs have a daily cap. Without
-access, visitors can browse, write notes and get simple (template) replies, which spend no tokens.
+Nothing here changes POST /process. Anyone can use the desk, with no access code. Live runs and AI reply
+suggestions spend the Groq key, so they have daily caps (COCKPIT_LIVE_RUNS_PER_DAY runs, SUGGEST_DAILY_TOKENS
+draft tokens). When a cap or the key's own daily limit is used up, the desk says there are no AI credits
+left, and suggestions fall back to simple (template) replies, which spend no tokens.
 """
-import hmac
 from typing import Any, Literal
 
 from fastapi import APIRouter, Request
@@ -19,10 +19,13 @@ from service_desk.pipeline import process_thread
 from service_desk.reply_drafts import suggest_reply, ticket_error
 
 _ATTENTION_FILTERS = ("legal", "safety", "upset", "check", "any")
+NO_CREDITS = "there are no AI credits left for today"
 _PLAIN_FALLBACK = [  # why a suggestion is a simple reply, in the advisor's words
-    ("live suggestions need advisor access", "AI suggestions need advisor access"),
+    ("no LLM key", "AI is switched off on this server"),
+    ("AI suggestion limit for this minute", "too many AI suggestions this minute; try again in a minute"),
+    ("provider daily limit", NO_CREDITS),
+    ("daily draft token cap", NO_CREDITS),
     ("/process is running", "the system is busy with new chats"),
-    ("daily draft token cap", "today's AI suggestion limit is used up"),
     ("minute window", "the AI is busy; try again in a minute"),
     ("model draft rejected", "the AI suggestion made a promise or claim we can't check"),
     ("model unavailable", "the AI could not be reached"),
@@ -67,11 +70,13 @@ def build_router(settings, drafts, busy, running, thread_error):
     marks one; thread_error(thread): why a body is not a usable thread. Passed in to keep app.py's
     /process code as it is."""
     router = APIRouter(prefix="/cockpit")
+    live_now = 0  # live runs in progress: they count against the daily cap before they are stored
 
-    def has_access(request):
-        token = settings.cockpit_access_token
-        scheme, _, given = request.headers.get("authorization", "").partition(" ")
-        return bool(token) and scheme.lower() == "bearer" and hmac.compare_digest(given.encode(), token.encode())
+    def live_runs_left(request):
+        llm, store = request.app.state.llm, request.app.state.store
+        if not llm.api_key or llm.out_of_credits():
+            return 0
+        return max(0, settings.cockpit_live_runs_per_day - store.live_runs_since() - live_now)
 
     def load(request, conversation_id):
         store = request.app.state.store
@@ -83,10 +88,13 @@ def build_router(settings, drafts, busy, running, thread_error):
 
     @router.get("/access")
     async def access(request: Request):
-        allowed = has_access(request)
-        left = max(0, settings.cockpit_live_runs_per_day - request.app.state.store.live_runs_since())
-        return {"live_runs": allowed and left > 0, "live_runs_left_today": left if allowed else 0,
-                "ai_suggestions": allowed}
+        """What the desk can do with AI right now. No code needed; only the daily caps limit it."""
+        llm = request.app.state.llm
+        runs = live_runs_left(request)
+        ai_drafts = bool(llm.api_key) and not llm.out_of_credits() \
+            and drafts.tokens_left() >= settings.suggest_max_tokens * 3
+        return {"ai_on": bool(llm.api_key), "ai_suggestions": ai_drafts, "live_runs_left_today": runs,
+                "no_credits_left": bool(llm.api_key) and not runs and not ai_drafts}
 
     @router.get("/options")
     async def options():
@@ -163,17 +171,12 @@ def build_router(settings, drafts, busy, running, thread_error):
         store, conv = load(request, conversation_id)
         if not conv:
             return _error("Not found", 404)
-        allowed = has_access(request)
-        if allowed:
-            wait = drafts.admit()
-            if wait is not None:
-                return JSONResponse({"error": "Too many AI suggestions just now; try again in a minute"},
-                                    status_code=429, headers={"Retry-After": str(int(wait + 0.999))})
         current = view.current_ticket(conv["agent_ticket"], store.activity(conv["id"], "change"))
         if ticket_error(current, conv["thread"]):
             return _error("This ticket can't be used for a reply", 422)
         result = await suggest_reply(conv["thread"], current, request.app.state.llm, drafts, settings,
-                                     busy=busy(), model_allowed=allowed, tools=request.app.state.tools,
+                                     busy=busy(), model_allowed=drafts.admit() is None,
+                                     tools=request.app.state.tools,
                                      source="saved_demo" if conv["origin"] == "demo_example" else "live")
         saved = store.reply_draft(conv["id"]) is None or body.replace
         if saved:
@@ -199,11 +202,11 @@ def build_router(settings, drafts, busy, running, thread_error):
 
     @router.post("/threads", status_code=201)
     async def live_run(request: Request):
-        """Process a new thread with the agent and store it. Spends the Groq key: access + daily cap."""
-        if not settings.cockpit_access_token:
-            return _error("Live runs are switched off on this server", 403)
-        if not has_access(request):
-            return _error("Live runs need advisor access", 403)
+        """Process a new thread with the agent and store it. Spends the Groq key, so it has a daily cap."""
+        nonlocal live_now
+        llm = request.app.state.llm
+        if not llm.api_key:
+            return _error("AI is switched off on this server, so live tests are off", 503)
         try:
             thread = await request.json()
         except ValueError:
@@ -215,17 +218,20 @@ def build_router(settings, drafts, busy, running, thread_error):
         for conv in store.conversations():
             if (conv["dealership"], conv["thread_id"]) == (thread["dealership"], thread["thread_id"]):
                 return JSONResponse({**show(store, conv), "already_stored": True}, status_code=200)
-        # shortcut: the cap is checked before the run, so parallel runs can pass it by a few; fine for a demo
-        if store.live_runs_since() >= settings.cockpit_live_runs_per_day:
-            return _error("Today's live-run limit is used up; try again tomorrow", 429)
+        if not live_runs_left(request):
+            return _error("No AI credits left for today. Try again tomorrow.", 429)
         record = {}
-        with running():
-            ticket = await process_thread(thread, request.app.state.tools, request.app.state.llm, settings,
-                                          trace=record)
+        live_now += 1
+        try:
+            with running():
+                ticket = await process_thread(thread, request.app.state.tools, llm, settings, trace=record)
+        finally:
+            live_now -= 1
         record["highlights"] = view.recorded_highlights(thread)
         conversation_id, _ = store.add_conversation(
             thread, ticket, "live", {"model": settings.llm_model, "prompt_sha256": PROMPT_SHA256,
                                      "latency_ms": record["latency_ms"]}, decision_record=record)
-        return {**show(store, store.conversation(conversation_id)), "already_stored": False}
+        return {**show(store, store.conversation(conversation_id)), "already_stored": False,
+                "no_credits_left": llm.out_of_credits()}  # ran out during this run: the job card was made without AI
 
     return router

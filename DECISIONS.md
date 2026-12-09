@@ -38,8 +38,10 @@ on every retry, the agent cannot confirm a ticket. It returns a schema-valid tic
 - **Abstaining on spam and wrong numbers.** These now get a `noise` label instead.
 
 ## Advisor desk and replies
-- **`/process` and `/suggest_reply` need no access code**, so graders can call the deployed URL. Only the cockpit's
-  token-spending actions (live runs, AI suggestions) need `COCKPIT_ACCESS_TOKEN`; live runs are capped per day.
+- **No access code anywhere.** `/process`, `/suggest_reply` and the desk at `/app` are open, so graders can try it all.
+  Daily caps protect the Groq key instead: 20 live runs from the desk and 20K draft tokens. When a cap or Groq's own
+  daily limit is used up, the desk says "No AI credits left for today" and gives simple replies. AI replies are
+  written only when the advisor clicks the button, never on opening a chat.
 - **Replies are never sent.** The advisor ticks "I have read this reply" before Copy works. A model draft that names a
   price, a date or a booking the ticket does not have is replaced by a template built from the ticket.
 - **Unbooked slots:** the draft checks availability with read-only `GET /slot_availability` and offers the two open
@@ -55,5 +57,3 @@ on every retry, the agent cannot confirm a ticket. It returns a schema-valid tic
 - **Anger without a review threat** changes from run to run (1 missed escalation). Mood is the weakest field.
 - **Shared slots:** two threads want the last place in one slot.
 - **Not read:** Hindi number words in dates and dd/mm dates.
-
-**Pending:** export the AI session logs to `ai-logs/`.

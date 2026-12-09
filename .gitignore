@@ -5,3 +5,7 @@ eval/outputs/
 .venv/
 node_modules/
 .pytest_cache/
+# intermediate eval runs kept locally, not part of the submission
+eval/runs/dev-review-threat/
+eval/runs/dev4-slot-authorization/
+eval/runs/dev60-slot-authorization/

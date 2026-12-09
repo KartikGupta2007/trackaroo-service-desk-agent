@@ -350,8 +350,12 @@ def build_messages(thread, f, lang):
 
 
 def _skip_reason(llm, budget, settings, busy, model_allowed):
+    if not llm.api_key:
+        return "skipped the model: no LLM key on this server"
     if not model_allowed:
-        return "skipped the model: live suggestions need advisor access"
+        return "skipped the model: AI suggestion limit for this minute reached"
+    if llm.out_of_credits():
+        return "skipped the model: provider daily limit reached"
     if busy:
         return "skipped the model: /process is running and has priority"
     if budget.tokens_left() < settings.suggest_max_tokens * 3:
@@ -379,7 +383,7 @@ async def suggest_reply(thread, ticket, llm, budget, settings, busy=False, model
                         source="live"):
     """One advisor-reviewed draft. Never sends anything and never touches tickets or slots.
 
-    model_allowed=False gives the template only (cockpit visitors without access spend no tokens).
+    model_allowed=False gives the template only (the cockpit's per-minute suggestion limit is reached).
     tools: checks availability (read-only) when the ticket's slot could not be booked. source: "live", or
     "saved_demo" for a saved example checked against the demo booking system as it is now.
     """
@@ -405,7 +409,8 @@ async def suggest_reply(thread, ticket, llm, budget, settings, busy=False, model
             else:
                 draft = filled
         except LLMError as e:
-            reason = f"model unavailable: {type(e).__name__}"
+            reason = "model unavailable: provider daily limit reached" if llm.out_of_credits() \
+                else f"model unavailable: {type(e).__name__}"
         except (ValueError, AttributeError):
             reason = "model reply was not the expected JSON"
         finally:

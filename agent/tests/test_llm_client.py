@@ -202,3 +202,17 @@ def test_reasoning_tokens_are_counted_and_logged(caplog):
     caplog.set_level(logging.INFO, logger="service_desk.pipeline")
     Harness(ok()).run(thread())
     assert any('"reasoning_tokens": 0' in r.getMessage() for r in caplog.records)
+
+
+@pytest.mark.parametrize("message,out", [("Rate limit reached ... on tokens per day (TPD): Limit 200000", True),
+                                         ("Rate limit reached ... on tokens per minute (TPM): Limit 8000", False)])
+def test_only_groqs_daily_limit_means_no_ai_credits(message, out):
+    async def main():
+        c = _client(lambda r: httpx.Response(429, headers={"retry-after": "300"}, json={"error": {"message": message}}))
+        try:
+            with pytest.raises(RateLimited):
+                await c.chat_json(HI, Usage(), time.monotonic() + 5, wait=False)
+            return c.out_of_credits()
+        finally:
+            await c.aclose()
+    assert asyncio.run(main()) is out

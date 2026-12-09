@@ -1,36 +1,72 @@
-# Trackaroo Round 2 starter kit: Service Desk Agent
+# Munshi: a service desk agent for Sharma Motors
 
-Read [BRIEF.md](BRIEF.md) first. It explains the problem, what to submit and how you're scored. This README covers how to use the kit.
+Trackaroo Round 2 take-home. `POST /process` reads one WhatsApp or SMS thread (Hinglish, Hindi or English) and
+returns one ticket: intent, vehicle, slot booking, escalation and hidden sales leads. Munshi is the product built on
+it: an advisor desk at `/app` and a landing page at `/`. The assignment is in [BRIEF.md](BRIEF.md); the reasoning
+behind the agent is in [DECISIONS.md](DECISIONS.md).
 
-## What's in here
+## Live
+Replace `<agent-url>` with the Render URL (for example `https://munshi-agent.onrender.com`).
+
+| What | URL |
+|---|---|
+| Landing page | `<agent-url>/` |
+| Advisor desk (no access code) | `<agent-url>/app` |
+| Liveness | `<agent-url>/healthz` |
+| Agent | `POST <agent-url>/process` |
+| Reply draft for a ticket | `POST <agent-url>/suggest_reply` |
+
+```bash
+curl -s <agent-url>/healthz
+curl -s -X POST <agent-url>/process -H 'content-type: application/json' -d @dev/labelled/threads/D001.json
+```
+The free Render plan sleeps after 15 minutes without traffic. The first call after that can take about a minute.
+
+## Run it locally
+Create `.env` in the repo root. It is gitignored; keep it `chmod 600`.
+```
+LLM_PROVIDER=groq
+LLM_MODEL=openai/gpt-oss-120b
+LLM_API_KEY=<your Groq key>
+```
+```bash
+docker compose up --build        # agent on :8000, mock tools on :8081 (15% failures, 1-3 s delay)
+curl -s localhost:8000/healthz
+curl -s -X POST localhost:8000/process -H 'content-type: application/json' -d @dev/labelled/threads/D001.json
+open http://localhost:8000/app   # the advisor desk; http://localhost:8000/ is the landing page
+```
+Tests: `python -m venv .venv && .venv/bin/pip install -r agent/requirements-dev.txt && .venv/bin/pytest`.
+
+## Environment
+| Variable | Needed | Value |
+|---|---|---|
+| `LLM_PROVIDER` | yes | `groq` (the only provider supported) |
+| `LLM_MODEL` | yes | `openai/gpt-oss-120b` |
+| `LLM_API_KEY` | yes | a Groq key. Without it, every ticket is a rules-only fallback marked `needs_human`. |
+| `MOCK_TOOLS_URL` | yes | the tool server: `http://mock-tools:8081` in Docker Compose, its public URL on Render |
+
+Optional limits (time budget, draft caps, live runs per day, cockpit storage) are listed in
+[agent/README.md](agent/README.md#environment).
+
+## Where things are
 | Path | What it is |
 |---|---|
-| `BRIEF.md` | The assignment |
-| `schema/thread.schema.json` | What your agent receives: the body of `POST /process` |
-| `schema/ticket.schema.json` | What your agent must return. Read every field description. |
-| `dev/labelled/` | 60 practice threads (`threads/`) with the correct answers (`labels/`) |
-| `dev/unlabelled/threads/` | 40 more threads without answers. You can label them yourself. |
-| `mock-tools/` | The dealership's tool server: customer lookup, slots, tickets. It is slow and fails on purpose. |
-| `eval/run_dev.py`, `eval/score.py` | Run your agent on the dev set and score it with the same metrics we use |
-| `docker-compose.yml` | Starts the mock tools. Add your own agent service. |
+| `agent/` | The agent service (FastAPI). [agent/README.md](agent/README.md) covers its endpoints and design. |
+| `agent/service_desk/` | The pipeline, Groq client, tools client, booking, dates, reply drafts, slot checks and the cockpit API |
+| `agent/service_desk/web/` | The landing page (`/`) and the advisor desk (`/app`): plain HTML, CSS and JS, no build step |
+| `agent/tests/` | The pytest suite: agent, HTTP layer, cockpit and reply drafts, with in-process mock tools |
+| `mock-tools/` | The dealership's tool server from the starter kit: customer lookup, slots, tickets |
+| `eval/` | `run_eval.py`, `score.py` and `compare_runs.py`; each run is kept in `eval/runs/<run-id>/` |
+| `dev/` | 60 labelled practice threads and 40 unlabelled ones |
+| `schema/` | The thread (request) and ticket (response) JSON schemas |
+| `scripts/` | `build_cockpit_seed.py` (the desk's saved examples) and `serve_local.sh` (run without Docker) |
+| `results.json` | Dev scores from `eval/runs/dev60-backend-checkpoint` |
+| `DECISIONS.md` | Model choice, tool failures, rate limits, what was dropped, where it still fails |
+| `ai-logs/` | The exported Claude Code sessions, with a summary in `ai-logs/README.md` |
 
-## Quick start
-```bash
-# 1. Start the mock tools (port 8081)
-docker compose up mock-tools
+## Starter kit reference
 
-# 2. Try them
-curl "http://localhost:8081/customer_lookup?phone=%2B917232425978"
-curl "http://localhost:8081/slot_availability?date=2027-01-14"
-
-# 3. Start your agent on port 8000, then run it on the labelled dev set
-pip install -r eval/requirements.txt
-python eval/run_dev.py --agent http://localhost:8000/process --tools http://localhost:8081 \
-  --threads dev/labelled/threads --out eval/outputs
-python eval/score.py --outputs eval/outputs --labels dev/labelled/labels --tools http://localhost:8081
-```
-
-## The tools your agent can call
+### The tools the agent calls
 These are at `MOCK_TOOLS_URL`, which is `http://mock-tools:8081` inside Docker Compose.
 
 | Call | Returns |
@@ -44,27 +80,15 @@ Every call takes 1–3 seconds and fails with **HTTP 503 about 15% of the time**
 
 For testing you can set `FAILURE_RATE=0`, `MIN_DELAY_MS=0` and `MAX_DELAY_MS=0`, but your agent must work with the defaults. `POST /admin/reset` clears tickets between runs. The `/admin/*` endpoints are for testing only; your agent must not call them.
 
-## The world
+### The world
 - The dealership is Sharma Motors Service, Bengaluru, a multi-brand service centre.
 - Every thread has a `now` timestamp in January 2027. Resolve "kal", "parso" and "next Saturday" against `now`, not against today's date.
 - Slots run Monday to Saturday from 2027-01-12 to 2027-02-06, in three windows: morning, afternoon and evening. Sundays are closed. Some slots are already full.
 - **Never book a slot the customer didn't ask for.** If their slot is full or unclear, set `booking.status` to `awaiting_customer`.
 
-## Your agent's contract
+### The agent's contract
 - `POST /process`: the body is one thread (see `thread.schema.json`). It returns one ticket (see `ticket.schema.json`) within 120 s.
 - Read `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` and `MOCK_TOOLS_URL` from the environment. We grade with our own keys, using the models you chose.
 - Use **free models only**: the Groq free tier, the Gemini API free tier, OpenRouter `:free` models, or local models through Ollama.
 - `docker compose up` must start both the mock tools and your agent.
 - Fill `usage` honestly with the LLM calls and tokens for each thread.
-
-## Submitting
-Your repo must contain:
-- the agent;
-- `results.json`, with your own dev numbers in the keys that `score.py --json` prints: `intent_f1`, `field_accuracy`, `escalation_recall`, `avg_llm_calls`, `avg_tokens`;
-- `DECISIONS.md`;
-- `ai-logs/`;
-- the cockpit at `/app` and the landing page at `/` of your live URL.
-
-Then fill in the Google Form linked in the email.
-
-We score your agent on a separate hidden set of about 200 threads. We also compare your `results.json` with what we measure. Overfitting to the dev set will show up as a big gap, so report your numbers honestly.

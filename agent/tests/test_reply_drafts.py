@@ -163,7 +163,7 @@ def test_malformed_model_reply_falls_back(response):
 def test_missing_key_never_calls_the_provider():
     m = Model(says("unused"), key="")
     out, _ = draft(thread(), ticket(), m)
-    assert m.requests == [] and "AuthError" in out["fallback_reason"]
+    assert m.requests == [] and "no LLM key" in out["fallback_reason"]
 
 
 def test_draft_tokens_are_counted_against_the_draft_budget_only():

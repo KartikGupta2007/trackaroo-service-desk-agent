@@ -26,6 +26,8 @@ body { display: flex; flex-direction: column; }
 }
 .who { display: flex; gap: 0.25rem; margin-left: auto; }
 .bar-btn.needs-name { background: var(--hl-time); color: var(--ink); }
+.bar-note { display: inline-flex; align-items: center; gap: 0.25em; padding: 0.3em 0.9em; min-height: 40px; border-radius: 999px; }
+.bar-note.out { background: var(--stamp); color: #fff; }
 .bar-btn.needs-name:hover { border-color: #fff; }
 
 .desk { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -35,6 +37,7 @@ body { display: flex; flex-direction: column; }
 .board-view[hidden], .detail[hidden] { display: none; }
 .board-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.5rem 1.5rem; }
 .board-bar h1 { font-size: var(--step-2); }
+.board-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; }
 .queue-hint { margin: 0.1rem 0 0; color: var(--ink-soft); }
 .queue-error { padding: 1rem; color: var(--stamp); font-weight: 700; }
 .kinds { display: flex; flex-wrap: wrap; gap: 0.35rem; }
@@ -181,7 +184,7 @@ mark.hl { color: inherit; border-radius: 2px; padding: 0 1px; }
 .slots-title { font-weight: 700; }
 .slot-chip { display: inline-block; margin: 0.1rem 0.3rem 0.1rem 0; padding: 0 0.5em; border-radius: 4px; background: var(--sheet); border: 1px solid var(--rule); font-weight: 700; }
 .reply-rule { margin: 0 0 0.75rem; color: var(--ink-soft); }
-.reply textarea, .notes textarea, .handover textarea, .change-form input, .change-form select, dialog input {
+.reply textarea, .notes textarea, .handover textarea, .change-form input, .change-form select, dialog input, dialog textarea {
   width: 100%; font: inherit; color: var(--ink); border: 2px solid var(--rule); border-radius: 8px; padding: 0.5em 0.65em; background: #fff;
 }
 .reply textarea { min-height: 7.5em; resize: vertical; }
@@ -243,6 +246,20 @@ dialog { border: 0; border-radius: 12px; padding: 1.5rem; max-width: 30rem; colo
 dialog::backdrop { background: rgba(21, 34, 75, 0.55); }
 dialog label { display: grid; gap: 0.3rem; font-weight: 500; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+#live-dialog { width: min(36rem, calc(100vw - 2rem)); max-width: none; }
+#live-dialog h2 { font-size: var(--step-1); margin: 0 0 0.4rem; }
+#live-dialog p { margin: 0 0 0.75rem; }
+.live-mode { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; border: 0; padding: 0; margin: 0 0 0.75rem; }
+.live-mode label { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; cursor: pointer; }
+.live-mode input { width: auto; accent-color: var(--ballpoint); }
+.live-fields { display: grid; gap: 0.6rem; }
+.live-fields[hidden] { display: none; }
+.live-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.6rem; }
+#live-thread { font-family: ui-monospace, Menlo, monospace; font-size: var(--step--1); }
+.live-error { color: var(--stamp); font-weight: 700; }
+.live-error:empty { display: none; }
+#live-dialog .link { font: inherit; background: none; border: 0; color: var(--ballpoint); text-decoration: underline; cursor: pointer; padding: 0; }
+.hint.no-credits { color: var(--stamp); font-weight: 700; }
 
 @media (max-width: 1180px) {
   .ticket-body { grid-template-columns: 1fr; }

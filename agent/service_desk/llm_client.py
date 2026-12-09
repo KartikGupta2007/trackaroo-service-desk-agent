@@ -79,6 +79,7 @@ class GroqClient:
         self._one_at_a_time = asyncio.Lock()  # pacing state below is read and updated under this lock
         self._tokens_left = self._tokens_limit = None
         self._tokens_noted_at = self._tokens_reset_at = 0.0
+        self._credits_back_at = 0.0  # set when Groq says the key's daily limit is used up
 
     @classmethod
     def from_settings(cls, settings):
@@ -100,6 +101,10 @@ class GroqClient:
                 self._tokens_reset_at = self._tokens_noted_at + reset_s
             except ValueError:
                 pass
+
+    def out_of_credits(self):
+        """True after Groq said the key's daily token or request limit is used up, until its retry-after passes."""
+        return time.monotonic() < self._credits_back_at
 
     def window_tokens_left(self):
         """Tokens left in the provider's minute window per the last response; None if unknown or reset."""
@@ -182,6 +187,8 @@ class GroqClient:
                 raise AuthError(f"HTTP {r.status_code}")
             if r.status_code == 429:
                 delay = _retry_after(r)
+                if "per day" in r.text:  # "tokens per day (TPD)" / "requests per day (RPD)", not the minute window
+                    self._credits_back_at = time.monotonic() + (delay or 600)
                 delay = min(self.max_backoff_s, 2.0 ** n429) if delay is None else delay
                 n429 += 1
                 if not wait:

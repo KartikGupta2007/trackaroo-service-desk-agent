@@ -18,6 +18,5 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-groq}
       LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-120b}
       LLM_API_KEY: ${LLM_API_KEY:-}
-      COCKPIT_ACCESS_TOKEN: ${COCKPIT_ACCESS_TOKEN:-}  # empty: cockpit live runs and AI suggestions are off
     depends_on:
       - mock-tools

@@ -40,13 +40,14 @@ Storage and endpoints for the advisor cockpit UI. `POST /process` is not changed
   `scripts/build_cockpit_seed.py`. Loading them makes no model or tool calls, and they carry no gold labels.
   Their "how we decided" record was not kept in that run, so the cockpit says so. It shows only the agent's
   answers and the sales words it quoted.
-- **Gating:** live runs and AI reply suggestions spend the Groq key. They need `COCKPIT_ACCESS_TOKEN`, sent as
-  `Authorization: Bearer <token>`, and live runs have a daily cap. Visitors without it can still browse, add
-  notes and get simple (template) replies, which spend no tokens.
+- **No access code:** anyone can browse, add notes, get AI reply suggestions and run live chats. Live runs and
+  AI suggestions spend the Groq key, so they have daily caps (`COCKPIT_LIVE_RUNS_PER_DAY`, `SUGGEST_DAILY_TOKENS`;
+  live runs still in progress count too). When a cap or Groq's own daily limit ("per day" in its 429) is used up,
+  live runs return 429 "No AI credits left for today" and suggestions fall back to simple (template) replies.
 
 | Endpoint | What it does |
 |---|---|
-| `GET /cockpit/access` | which live features are on for this caller; live runs left today |
+| `GET /cockpit/access` | whether AI is on, AI suggestions are available, live runs left today, and `no_credits_left` |
 | `GET /cockpit/options` | the fields an advisor may change, with their choices in plain words |
 | `GET /cockpit/tickets?status=open\|all\|to_review\|taken\|with_manager\|done&attention=legal\|safety\|upset\|check\|any&how_soon=high\|medium\|low&origin=&q=` | the queue: legal, unsafe, upset and please-check first, then Urgent / Soon / No rush, oldest first; plus counts |
 | `GET /cockpit/tickets/{id}` | the chat with highlights, plain fields, advisor changes, "how we decided", notes, history, the reply, `agent_ticket` (as returned) and `current_ticket` (with changes) |
@@ -55,7 +56,7 @@ Storage and endpoints for the advisor cockpit UI. `POST /process` is not changed
 | `POST /cockpit/tickets/{id}/changes` | `{advisor, field, value, reason?}` for topic, problem area, how soon, mood, needs manager, sales chance, day and time asked. Bookings can't be changed; add a note instead |
 | `POST /cockpit/tickets/{id}/reply/suggestion` | `{advisor, replace?}`: a reply to review; it never overwrites a saved reply unless `replace` is set |
 | `PUT /cockpit/tickets/{id}/reply` | `{advisor, text, status: draft\|reviewed\|copied}`: review and copy, never send |
-| `POST /cockpit/threads` | gated live run: process a new thread and store it with what was recorded while deciding |
+| `POST /cockpit/threads` | live run (daily cap, no code): process a new thread and store it with what was recorded while deciding |
 
 ## Layout
 | Path | Responsibility |
@@ -96,7 +97,6 @@ Storage and endpoints for the advisor cockpit UI. `POST /process` is not changed
 | `SUGGEST_MAX_TOKENS` | `400` | completion cap per draft |
 | `COCKPIT_DB_PATH` | `<tmp>/service-desk-cockpit.sqlite3` | cockpit SQLite file (ephemeral on Render) |
 | `COCKPIT_SEED_DEMO` | `1` | load the saved dev examples at startup |
-| `COCKPIT_ACCESS_TOKEN` | (empty) | turns on live runs and AI suggestions in the cockpit; empty = off |
 | `COCKPIT_LIVE_RUNS_PER_DAY` | `20` | cap on cockpit live runs per rolling 24 h |
 
 ## Setup and run (from the repo root)

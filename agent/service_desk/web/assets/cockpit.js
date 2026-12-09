@@ -5,7 +5,8 @@
 
 const API = "/cockpit";
 const ADVISOR_KEY = "munshi.advisor";
-const CODE_KEY = "munshi.code"; // sessionStorage: the code spends the AI key, so it is forgotten when the tab closes
+const NO_CREDITS = "there are no AI credits left for today"; // the server's words when a daily AI limit is used up
+const DEMO_NOW = "2027-01-13T10:00:00+05:30"; // today in the demo booking calendar, for typed test chats
 const TABS = {
   open: "status=open",
   urgent: "status=open&how_soon=high",
@@ -75,8 +76,6 @@ function toast(text, error = false) {
 
 async function api(path, { method = "GET", body } = {}) {
   const headers = {};
-  const code = sessionStorage.getItem(CODE_KEY);
-  if (code) headers.Authorization = `Bearer ${code}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
   let res;
   try {
@@ -291,8 +290,6 @@ async function openChat(id) {
     return;
   }
   render(true);
-  // A suggested reply is ready when the advisor opens the chat (once their name is known).
-  if (!state.detail.reply && advisor() && state.detail.review.status !== "done") suggest(state.detail, false);
 }
 
 /** Show the chat the server sent back after a change, refresh the list, confirm in a toast. */
@@ -414,11 +411,10 @@ function focusJobCard() {
   card.focus({ preventScroll: true });
 }
 
-async function focusReply(d, button) {
-  if (!d.reply) await suggest(d, false, button);
+function focusReply() { // replies are written only when the advisor clicks the button in the reply box
   const box = $("#reply");
   box.scrollIntoView({ behavior: "smooth", block: "start" });
-  ($("#reply-text") || box).focus({ preventScroll: true });
+  ($("#reply-text") || $("#reply-get") || box).focus({ preventScroll: true });
 }
 
 // ---- the chat with highlights ----
@@ -472,8 +468,10 @@ async function suggest(d, replace, button) {
     if (!res) { render(false); return; }
     state.suggestion = res.suggestion;
     const made = res.suggestion.made_by === "AI suggestion" ? "AI suggestion" : "Simple reply";
-    applyDetail(res.detail, res.saved ? `${made} ready. Read it before you copy it.`
-      : "You already have a saved reply, so it was kept.");
+    if (res.suggestion.why_simple === NO_CREDITS) refreshAccess();
+    applyDetail(res.detail, !res.saved ? "You already have a saved reply, so it was kept."
+      : res.suggestion.why_simple === NO_CREDITS ? "No AI credits left for today, so this is a simple reply. Read it before you copy it."
+      : `${made} ready. Read it before you copy it.`);
   };
   return button ? withBusy(button, "Writing a reply…", run) : run();
 }
@@ -509,12 +507,14 @@ function replyBox(d) {
     return box;
   }
   if (!r) {
-    const get = el("button", { type: "button", class: "btn primary" }, "Get a suggested reply");
+    const ai = state.access.ai_suggestions;
+    const get = el("button", { type: "button", class: "btn primary", id: "reply-get" },
+      ai ? "Write a reply with AI" : "Write a simple reply");
     get.addEventListener("click", () => suggest(d, false, get));
-    box.append(get, el("p", { class: "hint", text: state.access.ai_suggestions
-      ? "Munshi writes it with AI from this chat and the job card, and checks open slots first."
-      : "AI replies are off, so you get a simple reply made from the job card. Open slots are checked first." }),
-    !advisor() && el("p", { class: "hint", text: "Add your name (top right) and a reply will be ready each time you open a chat." }));
+    box.append(get, el("p", { class: `hint${state.access.no_credits_left ? " no-credits" : ""}`, text: ai
+      ? "Munshi writes it from this chat and the job card, and checks open slots first. Nothing is written until you click."
+      : state.access.no_credits_left ? "No AI credits left for today, so you get a simple reply made from the job card."
+      : "AI is off on this server, so you get a simple reply made from the job card." }));
     return box;
   }
   const text = el("textarea", { id: "reply-text", "aria-label": "Reply text", maxlength: 2000, value: r.text });
@@ -699,7 +699,85 @@ async function refreshAccess() {
   } catch {
     state.access = {};
   }
-  $("#access-state").textContent = state.access.ai_suggestions ? "on" : "off";
+  const a = state.access, chip = $("#ai-state");
+  chip.classList.toggle("out", Boolean(a.no_credits_left));
+  chip.replaceChildren(...(a.no_credits_left ? [el("b", { text: "No AI credits left today" })]
+    : ["AI: ", el("b", { text: a.ai_on ? "on" : "off" })]));
+}
+
+// ---- test a live chat: runs the real agent on a chat typed or pasted here ----
+
+function typedThread() {
+  const text = $("#live-text").value.trim();
+  let phoneNo = $("#live-phone").value.replace(/[\s()-]/g, "");
+  const car = $("#live-car").value.trim();
+  if (!text) throw new Error("Write the customer's message first.");
+  if (!/^\+?\d{10,13}$/.test(phoneNo)) throw new Error("Add the customer's phone number, like +91 89280 43132.");
+  if (/^\d{10}$/.test(phoneNo)) phoneNo = `+91${phoneNo}`;
+  else if (!phoneNo.startsWith("+")) phoneNo = `+${phoneNo}`;
+  const msg = (i, t) => ({ id: `m${i}`, channel: "whatsapp", sender: "customer", phone: phoneNo, ts: DEMO_NOW,
+                           type: "text", text: t });
+  return { thread_id: `LIVE-${Date.now().toString(36).toUpperCase()}`, dealership: "Sharma Motors Service, Bengaluru",
+           now: DEMO_NOW, messages: [msg(1, text), ...(car ? [msg(2, `Car number: ${car}`)] : [])] };
+}
+
+function pastedThread() {
+  let data;
+  try {
+    data = JSON.parse($("#live-thread").value);
+  } catch {
+    throw new Error("This is not valid JSON. Paste one chat, as POST /process takes it.");
+  }
+  return data && typeof data === "object" && data.thread ? data.thread : data;
+}
+
+async function openLive() {
+  await refreshAccess();
+  const a = state.access, blocked = !a.ai_on || !a.live_runs_left_today;
+  $("#live-left").textContent = !a.ai_on ? "" : blocked ? "" : `${a.live_runs_left_today} live tests left today.`;
+  $("#live-error").textContent = !a.ai_on ? "AI is switched off on this server, so live tests are off."
+    : blocked ? "No AI credits left for today. Try again tomorrow." : "";
+  $("#live-run").disabled = blocked;
+  $("#live-dialog").showModal();
+}
+
+async function runLive(e) {
+  e.preventDefault();
+  const error = $("#live-error"), run = $("#live-run");
+  error.textContent = "";
+  let thread;
+  try {
+    thread = document.querySelector("[name=live-mode]:checked").value === "json" ? pastedThread() : typedThread();
+  } catch (x) {
+    error.textContent = x.message;
+    return;
+  }
+  run.disabled = true;
+  run.textContent = "Reading the chat… (up to a minute)";
+  try {
+    const res = await api("/threads", { method: "POST", body: thread });
+    $("#live-dialog").close();
+    $("#live-form").reset();
+    toggleLiveMode();
+    toast(res.already_stored ? "This chat was already on the board. Opening it."
+      : res.no_credits_left ? "No AI credits left, so this job card was made without AI. Check every field."
+      : "Job card ready. “How we decided” shows each step.", Boolean(res.no_credits_left));
+    await Promise.all([loadQueue(), refreshAccess()]);
+    location.hash = String(res.id);
+  } catch (x) {
+    error.textContent = x.message;
+    refreshAccess();
+  } finally {
+    run.disabled = false;
+    run.textContent = "Read this chat";
+  }
+}
+
+function toggleLiveMode() {
+  const json = document.querySelector("[name=live-mode]:checked").value === "json";
+  $("#live-message").hidden = json;
+  $("#live-json").hidden = !json;
+  $("#live-error").textContent = "";
 }
 
 function setup() {
@@ -730,28 +808,14 @@ function setup() {
     }, 250);
   });
   $("#who-btn").addEventListener("click", askName);
-  const accessDialog = $("#access-dialog");
-  $("#access-btn").addEventListener("click", () => {
-    $("#access-input").value = "";
-    accessDialog.returnValue = "";
-    accessDialog.showModal();
-  });
-  accessDialog.addEventListener("close", async () => {
-    const choice = accessDialog.returnValue;
-    if (choice === "remove") {
-      sessionStorage.removeItem(CODE_KEY);
-      await refreshAccess();
-      toast("AI replies are off.");
-    } else if (choice === "save" && $("#access-input").value.trim()) {
-      sessionStorage.setItem(CODE_KEY, $("#access-input").value.trim());
-      await refreshAccess();
-      if (state.access.ai_suggestions) toast("AI replies are on.");
-      else {
-        sessionStorage.removeItem(CODE_KEY);
-        toast("That access code did not work. Ask your manager for the right one.", true);
-      }
-    }
-    if (state.detail) render(false);
+  $("#live-btn").addEventListener("click", openLive);
+  $("#live-form").addEventListener("submit", runLive);
+  $("#live-cancel").addEventListener("click", () => $("#live-dialog").close());
+  for (const r of document.querySelectorAll("[name=live-mode]")) r.addEventListener("change", toggleLiveMode);
+  $("#live-example").addEventListener("click", () => {
+    $("#live-text").value = "Dzire ki service Saturday dopahar mein karwani hai, brakes se thodi aawaz bhi aa rahi hai";
+    $("#live-phone").value = "+91 89280 43132";
+    $("#live-car").value = "KA 51 JX 1253";
   });
   window.addEventListener("hashchange", () => openChat(Number(location.hash.slice(1)) || null));
   document.addEventListener("keydown", (e) => { // Esc leaves a chat; inside a text box it only leaves the box

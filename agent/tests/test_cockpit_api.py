@@ -1,5 +1,5 @@
 """Advisor cockpit API: seeded demo examples, the queue, evidence, advisor changes, handovers, reply drafts
-and gated live runs. A fresh app and SQLite file per test; Groq is scripted and tools run in-process."""
+and capped live runs (no access code). A fresh app and SQLite file per test; Groq is scripted and tools run in-process."""
 import asyncio
 import contextlib
 import importlib.util
@@ -16,34 +16,33 @@ from service_desk.cockpit_api import build_router
 from service_desk.cockpit_store import DEMO_BUNDLE, CockpitStore
 from service_desk.cockpit_view import queue_order
 from service_desk.config import Settings
+from service_desk.llm_client import GroqClient
 from service_desk.reply_drafts import DraftBudget
 
-TOKEN = "cockpit-test-token"
 BUNDLE = json.loads(DEMO_BUNDLE.read_text())
 SEEDED = {ex["thread"]["thread_id"]: ex for ex in BUNDLE["examples"]}
 TECH_WORDS = ("_", "needs_human", "awaiting", "slot_id", "injection", "escalat", "Send")
 
 
 class Cockpit:
-    def __init__(self, tmp_path, *responses, token="", seed=True, cap=20):
-        self.settings = replace(TEST_SETTINGS, cockpit_access_token=token, cockpit_live_runs_per_day=cap)
+    def __init__(self, tmp_path, *responses, key="test-key", seed=True, cap=20):
+        self.settings = replace(TEST_SETTINGS, cockpit_live_runs_per_day=cap)
         self.store = CockpitStore(str(tmp_path / "cockpit.sqlite3"))
         if seed:
             self.store.seed_demo_examples()
-        self.harness, self.busy = Harness(*(responses or (ok(),))), False
+        self.harness, self.busy = Harness(*(responses or (ok(),)), key=key), False
         self.app = FastAPI()
         self.app.include_router(build_router(self.settings, DraftBudget(6, 20000), busy=lambda: self.busy,
                                              running=contextlib.nullcontext, thread_error=app_module.thread_error))
         self.app.state.store = self.store
 
-    def call(self, method, path, json_body=None, token=None):
+    def call(self, method, path, json_body=None):
         async def main():
             tools, llm = self.harness._clients()
             self.app.state.tools, self.app.state.llm = tools, llm
             try:
                 async with httpx.AsyncClient(transport=httpx.ASGITransport(app=self.app), base_url="http://c") as c:
-                    return await c.request(method, path, json=json_body,
-                                           headers={"Authorization": f"Bearer {token}"} if token else {})
+                    return await c.request(method, path, json=json_body)
             finally:
                 await tools.aclose()
                 await llm.aclose()
@@ -240,26 +239,26 @@ def test_advisor_writes_are_validated(tmp_path, path, body):
 
 # ---- reply drafts ----
 
-def test_visitor_gets_a_simple_reply_with_no_model_call(tmp_path):
-    c = Cockpit(tmp_path)
+def test_without_an_llm_key_the_desk_gives_a_simple_reply_with_no_model_call(tmp_path):
+    c = Cockpit(tmp_path, key="")
     r = c.call("POST", f"/cockpit/tickets/{c.id_of('D001')}/reply/suggestion", {"advisor": "Ravi"}).json()
     s = r["suggestion"]
-    assert s["made_by"] == "Simple reply" and s["why_simple"] == "AI suggestions need advisor access"
+    assert s["made_by"] == "Simple reply" and s["why_simple"] == "AI is switched off on this server"
     assert s["check_before_copying"] is True and r["saved"] is True and c.harness.llm_requests == []
     assert r["detail"]["reply"]["status_label"] == "Draft" and r["detail"]["reply"]["started_from"] == "Simple reply"
 
 
-def test_advisor_with_access_gets_an_ai_suggestion(tmp_path):
-    c = Cockpit(tmp_path, raw(json.dumps({"reply": "Ji, aapke advisor jaldi aapse baat karenge."})), token=TOKEN)
-    r = c.call("POST", f"/cockpit/tickets/{c.id_of('D007')}/reply/suggestion", {"advisor": "Ravi"}, token=TOKEN).json()
+def test_anyone_gets_an_ai_suggestion_without_an_access_code(tmp_path):
+    c = Cockpit(tmp_path, raw(json.dumps({"reply": "Ji, aapke advisor jaldi aapse baat karenge."})))
+    r = c.call("POST", f"/cockpit/tickets/{c.id_of('D007')}/reply/suggestion", {"advisor": "Ravi"}).json()
     assert r["suggestion"]["made_by"] == "AI suggestion" and r["suggestion"]["why_simple"] is None
     assert len(c.harness.llm_requests) == 1 and r["detail"]["reply"]["started_from"] == "AI suggestion"
 
 
 def test_suggestions_step_aside_while_a_ticket_is_processed(tmp_path):
-    c = Cockpit(tmp_path, token=TOKEN)
+    c = Cockpit(tmp_path)
     c.busy = True
-    r = c.call("POST", f"/cockpit/tickets/{c.id_of('D007')}/reply/suggestion", {"advisor": "Ravi"}, token=TOKEN).json()
+    r = c.call("POST", f"/cockpit/tickets/{c.id_of('D007')}/reply/suggestion", {"advisor": "Ravi"}).json()
     assert r["suggestion"]["why_simple"] == "the system is busy with new chats" and c.harness.llm_requests == []
 
 
@@ -284,24 +283,18 @@ def test_review_then_copy_a_reply(tmp_path):
     assert [h["what"] for h in d["history"]][-2:] == ["Reply saved (reviewed)", "Reply saved (copied)"]
 
 
-# ---- live runs: gated, capped, recorded ----
+# ---- live runs: open to anyone, capped, recorded ----
 
-def test_live_runs_are_off_without_a_configured_token(tmp_path):
-    c = Cockpit(tmp_path)
-    r = c.call("POST", "/cockpit/threads", thread(tid="LIVE1"), token="anything")
-    assert r.status_code == 403 and "switched off" in r.json()["error"] and c.harness.llm_requests == []
-
-
-@pytest.mark.parametrize("given", [None, "wrong-token"])
-def test_live_runs_need_the_right_token(tmp_path, given):
-    c = Cockpit(tmp_path, token=TOKEN)
-    r = c.call("POST", "/cockpit/threads", thread(tid="LIVE1"), token=given)
-    assert r.status_code == 403 and c.harness.llm_requests == [] and c.harness.tool_paths == []
+def test_live_runs_are_off_without_an_llm_key(tmp_path):
+    c = Cockpit(tmp_path, key="")
+    r = c.call("POST", "/cockpit/threads", thread(tid="LIVE1"))
+    assert r.status_code == 503 and "switched off" in r.json()["error"]
+    assert c.harness.llm_requests == [] and c.harness.tool_paths == []
 
 
 def test_live_run_stores_the_ticket_and_what_was_recorded(tmp_path):
-    c = Cockpit(tmp_path, token=TOKEN)
-    r = c.call("POST", "/cockpit/threads", thread(tid="LIVE1"), token=TOKEN)
+    c = Cockpit(tmp_path)
+    r = c.call("POST", "/cockpit/threads", thread(tid="LIVE1"))
     assert r.status_code == 201
     d = r.json()
     assert d["origin_label"] == "New" and d["already_stored"] is False and len(c.harness.llm_requests) == 1
@@ -312,29 +305,69 @@ def test_live_run_stores_the_ticket_and_what_was_recorded(tmp_path):
     [msg] = d["conversation"]
     words = {msg["text"][h["start"]:h["end"]] for h in msg["highlights"] if h["kind"] == "time_words"}
     assert words == {"Saturday"}
-    again = c.call("POST", "/cockpit/threads", thread(tid="LIVE1"), token=TOKEN)
+    again = c.call("POST", "/cockpit/threads", thread(tid="LIVE1"))
     assert again.status_code == 200 and again.json()["already_stored"] is True and len(c.harness.llm_requests) == 1
 
 
 def test_live_runs_have_a_daily_cap(tmp_path):
-    c = Cockpit(tmp_path, token=TOKEN, cap=1)
-    assert c.call("POST", "/cockpit/threads", thread(tid="LIVE1"), token=TOKEN).status_code == 201
-    r = c.call("POST", "/cockpit/threads", thread(tid="LIVE2"), token=TOKEN)
-    assert r.status_code == 429 and len(c.harness.llm_requests) == 1
-    assert c.call("GET", "/cockpit/access", token=TOKEN).json() == {
-        "live_runs": False, "live_runs_left_today": 0, "ai_suggestions": True}
+    c = Cockpit(tmp_path, cap=1)
+    assert c.call("POST", "/cockpit/threads", thread(tid="LIVE1")).status_code == 201
+    r = c.call("POST", "/cockpit/threads", thread(tid="LIVE2"))
+    assert r.status_code == 429 and r.json()["error"] == "No AI credits left for today. Try again tomorrow."
+    assert len(c.harness.llm_requests) == 1
+    assert c.call("GET", "/cockpit/access").json() == {
+        "ai_on": True, "ai_suggestions": True, "live_runs_left_today": 0, "no_credits_left": False}
+
+
+def test_parallel_live_runs_cannot_pass_the_daily_cap(tmp_path):
+    c = Cockpit(tmp_path, cap=1)
+
+    async def main():
+        tools, llm = c.harness._clients()
+        c.app.state.tools, c.app.state.llm = tools, llm
+        try:
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=c.app), base_url="http://c") as h:
+                return await asyncio.gather(*(h.post("/cockpit/threads", json=thread(tid=f"LIVE{i}"))
+                                              for i in range(3)))
+        finally:
+            await tools.aclose()
+            await llm.aclose()
+    assert sorted(r.status_code for r in asyncio.run(main())) == [201, 429, 429]
+    assert len(c.harness.llm_requests) == 1
+
+
+def test_no_ai_credits_left_is_said_plainly(tmp_path, monkeypatch):
+    """When the key's daily limit is used up: one plain message, simple replies, no live runs, no model calls."""
+    monkeypatch.setattr(GroqClient, "out_of_credits", lambda self: True)
+    c = Cockpit(tmp_path)
+    assert c.call("GET", "/cockpit/access").json() == {
+        "ai_on": True, "ai_suggestions": False, "live_runs_left_today": 0, "no_credits_left": True}
+    r = c.call("POST", "/cockpit/threads", thread(tid="LIVE1"))
+    assert r.status_code == 429 and r.json()["error"] == "No AI credits left for today. Try again tomorrow."
+    path = f"/cockpit/tickets/{c.id_of('D007')}/reply/suggestion"
+    s = c.call("POST", path, {"advisor": "Ravi"}).json()["suggestion"]
+    assert s["made_by"] == "Simple reply" and s["why_simple"] == "there are no AI credits left for today"
+    assert c.harness.llm_requests == []
+
+
+def test_groq_saying_the_daily_limit_is_used_up_turns_into_no_credits(tmp_path):
+    message = "Rate limit reached for model `openai/gpt-oss-120b` on tokens per day (TPD): Limit 200000, Used 199616"
+    c = Cockpit(tmp_path, lambda: httpx.Response(429, headers={"retry-after": "571"}, json={"error": {"message": message}}))
+    path = f"/cockpit/tickets/{c.id_of('D007')}/reply/suggestion"
+    s = c.call("POST", path, {"advisor": "Ravi"}).json()["suggestion"]
+    assert s["why_simple"] == "there are no AI credits left for today" and len(c.harness.llm_requests) == 1
 
 
 def test_live_run_rejects_a_bad_thread(tmp_path):
-    c = Cockpit(tmp_path, token=TOKEN)
-    assert c.call("POST", "/cockpit/threads", {"thread_id": "x"}, token=TOKEN).status_code == 422
+    c = Cockpit(tmp_path)
+    assert c.call("POST", "/cockpit/threads", {"thread_id": "x"}).status_code == 422
 
 
-def test_access_endpoint_tells_the_ui_what_is_on(tmp_path):
-    c = Cockpit(tmp_path, token=TOKEN)
-    assert c.call("GET", "/cockpit/access").json() == {"live_runs": False, "live_runs_left_today": 0,
-                                                       "ai_suggestions": False}
-    assert c.call("GET", "/cockpit/access", token=TOKEN).json()["live_runs_left_today"] == 20
+def test_access_endpoint_tells_the_ui_what_is_on_without_any_code(tmp_path):
+    assert Cockpit(tmp_path).call("GET", "/cockpit/access").json() == {
+        "ai_on": True, "ai_suggestions": True, "live_runs_left_today": 20, "no_credits_left": False}
+    assert Cockpit(tmp_path, key="").call("GET", "/cockpit/access").json() == {
+        "ai_on": False, "ai_suggestions": False, "live_runs_left_today": 0, "no_credits_left": False}
 
 
 def test_options_list_every_changeable_field_in_plain_words(tmp_path):
@@ -365,8 +398,7 @@ def test_pages_are_served(path, needle):
 
 @pytest.mark.parametrize("path", ["/process", "/suggest_reply"])
 def test_evaluator_endpoints_need_no_access_code(monkeypatch, path):
-    """Graders call the deployed /process and /suggest_reply directly; only the cockpit's live runs are gated."""
-    monkeypatch.setattr(app_module, "settings", replace(app_module.settings, cockpit_access_token="cockpit-secret-xyz"))
+    """Graders call the deployed /process and /suggest_reply directly, with no code in front of them."""
     route = next(r for r in app_module.app.routes if getattr(r, "path", None) == path)
     assert not route.dependant.dependencies
 
@@ -379,6 +411,9 @@ def test_desk_script_never_renders_chat_text_as_html():
     js = (ROOT / "agent/service_desk/web/assets/cockpit.js").read_text()
     assert "innerHTML" not in js and "insertAdjacentHTML" not in js and "document.write" not in js
     assert "Send reply" not in js and "Copy reply" in js
+    assert "sessionStorage" not in js and "Authorization" not in js  # no access code anywhere in the desk
+    html = (ROOT / "agent/service_desk/web/cockpit.html").read_text()
+    assert 'id="live-btn"' in html and "Access code" not in html
 
 
 def test_landing_numbers_match_results_json():
@@ -406,12 +441,3 @@ def test_recording_a_trace_does_not_change_the_ticket():
     traced = Harness(ok()).run(thread(), trace=record)[0]
     assert traced == plain and record["slot_source"] == "customer" and record["customer_found_by"] == "phone"
 
-
-def test_cockpit_token_never_appears_in_health(monkeypatch):
-    monkeypatch.setattr(app_module, "settings", Settings(cockpit_access_token="cockpit-secret-xyz"))
-
-    async def main():
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app_module.app), base_url="http://a") as c:
-            return await c.get("/health")
-    r = asyncio.run(main())
-    assert "cockpit-secret-xyz" not in r.text and r.json()["config"]["cockpit_access_token_set"] is True
