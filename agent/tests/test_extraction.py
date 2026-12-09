@@ -1,0 +1,117 @@
+"""Model output is validated strictly, and deterministic rules shape the ticket around it."""
+import json
+
+import pytest
+
+from support import (BRAKE_FAIL_HI, PICKUP_HI, Harness, llm_out, ok, raw, server_tickets, thread,
+                     two_car_customer)
+
+_missing_key = llm_out()
+del _missing_key["mood"]
+
+
+@pytest.mark.parametrize("content", [
+    "Sure! Here is the ticket: {intent: service_booking}",  # not JSON
+    json.dumps(_missing_key),
+    json.dumps(llm_out(intent="book_service")),  # bad enum
+    json.dumps({**llm_out(), "confidence": 0.9}),  # extra key
+    json.dumps(llm_out(slot_date="2027-02-30")),  # impossible date
+    json.dumps(llm_out(slot_date="16-01-2027")),  # wrong format
+    json.dumps([llm_out()]),  # not an object
+])
+def test_malformed_output_never_books(content):
+    h = Harness(raw(content))
+    [o] = h.run(thread())
+    assert o["needs_human"] is True and o["booking"]["status"] == "not_needed"
+    assert o["usage"]["llm_calls"] == 1 and o["usage"]["prompt_tokens"] == 900
+    assert h.tool_paths.count("/create_ticket") == 1 and server_tickets()[0]["slot_id"] is None
+
+
+# ---- general abstention rule ----
+
+@pytest.mark.parametrize("overrides", [
+    dict(intent_ambiguous=True),
+    dict(slot_window=None),  # date, no window
+    dict(slot_date=None),  # window, no date
+    dict(intent="reschedule", slot_requested=False, slot_date=None, slot_window=None),  # no new slot at all
+    dict(intent="pickup_drop", slot_date=None),  # planned pickup without a date
+])
+def test_unclear_intent_or_slot_abstains(overrides):
+    [o] = Harness(ok(**overrides)).run(thread())
+    assert o["needs_human"] is True
+    if not overrides.get("intent_ambiguous"):
+        assert o["requested_slot"] is None and o["booking"]["status"] == "awaiting_customer"
+        assert server_tickets()[0]["slot_id"] is None
+
+
+def test_unidentified_vehicle_of_two_car_owner_abstains():
+    c = two_car_customer()
+    reply = ok(intent="payment_query", vehicle_model=None, issue_category="none", slot_requested=False,
+               slot_date=None, slot_window=None)
+    [o] = Harness(reply).run(thread("dues kis gaadi ke hain?", phone=c["phones"][0]))
+    assert o["customer_id"] == c["customer_id"] and o["vehicle"] == {"model": None, "reg_number": None}
+    assert o["needs_human"] is True and o["booking"]["status"] == "not_needed"
+
+
+def test_named_vehicle_of_two_car_owner_resolves_to_db_record():
+    c = two_car_customer()
+    v = c["vehicles"][1]
+    [o] = Harness(ok(vehicle_model=None, vehicle_reg=v["reg_number"].lower())).run(thread(phone=c["phones"][0]))
+    assert o["vehicle"] == {"model": v["model"], "reg_number": v["reg_number"]} and o["needs_human"] is False
+
+
+# ---- breakdown / safety vs planned pickup ----
+
+@pytest.mark.parametrize("intent", ["complaint", "pickup_drop"])  # the guard holds even if the model mislabels
+def test_breakdown_help_request_escalates_and_never_books(intent):
+    # the model also (wrongly) reads "अभी" as a slot today evening: that must not become a booking
+    h = Harness(ok(intent=intent, issue_category="brakes", mood="frustrated", car_stuck=True, unsafe=True,
+                   help_now=True, slot_requested=True, slot_date="2027-01-13", slot_window="evening"))
+    [o] = h.run(thread(BRAKE_FAIL_HI))
+    assert o["escalation"] == {"escalate": True, "reason": "safety_risk"} and o["urgency"] == "high"
+    assert o["requested_slot"] is None and o["booking"]["status"] == "not_needed" and o["needs_human"] is False
+    assert server_tickets()[0]["slot_id"] is None and server_tickets()[0]["escalate"] is True
+
+
+def test_unsafe_flag_escalates_even_if_reason_missing():
+    [o] = Harness(ok(intent="complaint", unsafe=True, slot_requested=False, slot_date=None,
+                     slot_window=None)).run(thread("steering jam ho gaya chalate hue"))
+    assert o["escalation"]["reason"] == "safety_risk"
+
+
+def test_planned_pickup_still_books_without_escalation():
+    [o] = Harness(ok(intent="pickup_drop", slot_date="2027-01-15", slot_window="morning")).run(thread(PICKUP_HI))
+    assert o["booking"]["status"] == "booked" and o["booking"]["slot_id"] == "S0115M"
+    assert o["escalation"]["escalate"] is False and o["needs_human"] is False
+
+
+def test_escalation_priority_and_legal_backstop():
+    [o] = Harness(ok(intent="complaint", mood="angry", escalation_reason="safety_risk", slot_requested=False,
+                     slot_date=None, slot_window=None)).run(thread("consumer court jaunga"))
+    assert o["escalation"] == {"escalate": True, "reason": "legal_threat"} and o["urgency"] == "high"
+
+
+# ---- mood: words, not emoji ----
+
+@pytest.mark.parametrize("words,texts,expected", [
+    (None, ["Monday evening then. Final 🙏"], "neutral"),  # positive with no words behind it
+    ("🙏🙏", ["ok 🙏🙏"], "neutral"),  # emoji-only "evidence"
+    ("thank you so much", ["ok done 😊"], "neutral"),  # quote not in the thread
+    ("Thanks a lot, great job", ["Car is perfect now. Thanks a lot, great job!"], "positive"),
+    ("बहुत बहुत धन्यवाद", ["गाड़ी एकदम बढ़िया चल रही है, बहुत बहुत धन्यवाद 🙏"], "positive"),  # any script
+])
+def test_positive_mood_needs_verbatim_words(words, texts, expected):
+    [o] = Harness(ok(mood="positive", positive_words=words)).run(thread(*texts))
+    assert o["mood"] == expected
+
+
+def test_mood_gate_leaves_other_moods_alone():
+    [o] = Harness(ok(mood="frustrated")).run(thread("third time asking 😤"))
+    assert o["mood"] == "frustrated"
+
+
+def test_lead_evidence_keeps_only_exact_quotes():
+    quote = "dashcam aur seat covers ka rate bhejo"
+    [o] = Harness(ok(lead_interest="accessories", lead_evidence=[quote, "customer wants a new car"])).run(
+        thread("Dzire service Saturday afternoon", quote))
+    assert o["sales_lead"] == {"is_lead": True, "interest": "accessories", "evidence": [quote]}
