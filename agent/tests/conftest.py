@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from support import mock
+from harness import mock
 
 
 @pytest.fixture(autouse=True)

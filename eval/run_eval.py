@@ -5,7 +5,7 @@ Writes eval/runs/<run-id>/:
   config.json               git commit, the agent's /health config (model, prompt hash, budgets),
                             tool failure settings, thread and label sets
   score.json                the official eval/score.py metrics
-  report.md                 eval/report.py: raw field mismatches, missed escalations and leads
+  report.md                 eval/run_report.py: raw field mismatches, missed escalations and leads
 
 Start the agent and the mock tools first (scripts/serve_local.sh or docker compose up). Export the
 same FAILURE_RATE / MIN_DELAY_MS / MAX_DELAY_MS the mock tools use so the config records them.
@@ -23,7 +23,7 @@ from pathlib import Path
 
 import requests
 
-from report import write_report
+from run_report import write_report
 from run_dev import run_threads
 from score import score
 

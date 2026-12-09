@@ -1,7 +1,24 @@
 # Service desk agent
 
 `POST /process` takes one conversation thread (`schema/thread.schema.json`) and returns one ticket
-(`schema/ticket.schema.json`). `GET /health` reports the running configuration (never the API key).
+(`schema/ticket.schema.json`). `GET /health` reports the running configuration (never the API key) and the
+`/suggest_reply` usage counters. `GET|HEAD /healthz` is a bare liveness check (`{"status": "ok"}`, no model, tool or
+quota use) for uptime monitors such as UptimeRobot and for platform health checks.
+
+`POST /suggest_reply` takes `{"thread": <thread>, "ticket": <the ticket /process returned>}` and returns a
+reply **draft for the advisor to review**: `{draft, source: "model"|"template", fallback_reason,
+review_required: true, auto_send: false, grounded_on, language, usage}`. It never sends anything, never
+creates or changes a ticket, and `/process` never calls it.
+- Grounding: the draft may state only the ticket's facts (booking status, slot, ticket number, escalation,
+  sales interest). The thread is passed fenced as untrusted text, for tone and language only.
+- Guard: every model draft is checked in code. It is replaced by a template built from the ticket when it
+  promises money off, a waiver, free service, a refund or a payment change; names a price, a clock time, a
+  date or a number that is not in the ticket or the dealer's own messages; claims a booking the ticket
+  does not have; or repeats an instruction or a link.
+- Quota: drafts share the provider key with `/process`, so they have their own caps (see Environment).
+  They make no model call while a `/process` request runs, when the provider's minute window is low, or
+  when the daily draft token cap is spent; they never wait on a 429. Over the per-minute cap the endpoint
+  returns 429 with `Retry-After`.
 
 ## Layout
 | Path | Responsibility |
@@ -10,12 +27,16 @@
 | `service_desk/config.py` | All settings, read once from the environment |
 | `service_desk/pipeline.py` | Orchestration: identify customer, extract, apply rules, create the ticket |
 | `service_desk/extraction.py` | The LLM contract: system prompt, message layout, strict output validation |
-| `service_desk/rules.py` | Deterministic rules: regex backstops, dates, urgency, vehicle resolution |
-| `service_desk/dates.py` | Reads the customer's requested date/window from the thread, deterministically |
+| `service_desk/risk_signals.py` | Regex backstops OR-ed with the model: injection, legal threats, public-review threats |
+| `service_desk/vehicles.py` | Registration numbers; matching a vehicle mention to the customer's DB vehicles |
+| `service_desk/urgency.py` | Urgency buckets from slot, deadline, insurance expiry and escalation |
+| `service_desk/quotes.py` | Checks that words the model quotes are really the customer's |
+| `service_desk/dates.py` | Reads the customer's requested date/window from the thread, deterministically; prompt calendar |
 | `service_desk/booking.py` | Slot authorization (model and `dates` must agree) and the one-ticket-per-thread invariant |
-| `service_desk/llm.py` | Groq client: 429 vs auth vs 5xx handling, header-driven pacing |
-| `service_desk/tools.py` | Mock-tools client with retries inside a deadline |
-| `tests/` | Unit tests (mock tools in-process, scripted Groq); `test_live.py` is opt-in |
+| `service_desk/llm_client.py` | Groq client: 429 vs auth vs 5xx handling, header-driven pacing |
+| `service_desk/tools_client.py` | Mock-tools client with retries inside a deadline |
+| `service_desk/reply_drafts.py` | `/suggest_reply`: grounded drafts, the deterministic draft guard, templates, draft quota |
+| `tests/` | Unit tests: `harness.py` runs the mock tools in-process and scripts Groq; `test_live.py` is opt-in |
 
 ## Environment
 | Variable | Default | |
@@ -26,12 +47,38 @@
 | `MOCK_TOOLS_URL` | `http://localhost:8081` | `http://mock-tools:8081` in Docker Compose |
 | `THREAD_BUDGET_S` / `TICKET_RESERVE_S` | `100` / `25` | per-thread time budget; time kept for `create_ticket` |
 | `BOOKING_START` / `BOOKING_END` | `2027-01-12` / `2027-02-06` | bookable date range |
+| `SUGGEST_RPM` | `6` | `/suggest_reply` requests per rolling minute (then 429) |
+| `SUGGEST_DAILY_TOKENS` | `20000` | model tokens per rolling 24 h for drafts (10% of Groq's free 200K/day); then templates |
+| `SUGGEST_MIN_WINDOW_TOKENS` | `3000` | no draft model call when the provider's minute window has less left |
+| `SUGGEST_MAX_TOKENS` | `400` | completion cap per draft |
 
-## Run and test (from the repo root)
+## Setup and run (from the repo root)
+Create `.env` in the repo root (it is gitignored; keep it `chmod 600`):
+```
+LLM_PROVIDER=groq
+LLM_MODEL=openai/gpt-oss-120b
+LLM_API_KEY=<your Groq key>
+```
+```bash
+docker compose up --build                         # agent :8000 + mock tools :8081 (15% failures, 1-3 s delay)
+curl -s localhost:8000/health
+curl -s -X POST localhost:8000/process -H 'content-type: application/json' -d @dev/labelled/threads/D001.json
+```
+
+## Test and evaluate (from the repo root)
 ```bash
 python -m venv .venv && .venv/bin/pip install -r agent/requirements-dev.txt
 .venv/bin/pytest                                  # agent + mock-tools tests
 RUN_LIVE=1 .venv/bin/pytest agent/tests/test_live.py   # with LLM_API_KEY exported: calls Groq
 scripts/serve_local.sh                            # agent :8000 + mock tools :8081, no Docker
-docker compose up --build                         # same, in containers
 ```
+Eval runs (each in its own folder, never overwritten; raw outputs, config with git commit, score and report):
+```bash
+docker compose up -d --build
+FAILURE_RATE=0.15 MIN_DELAY_MS=1000 MAX_DELAY_MS=3000 \
+  .venv/bin/python eval/run_eval.py --run-id <new-id>          # resets the mock tools, runs dev/labelled
+.venv/bin/python eval/compare_runs.py eval/runs/<before> eval/runs/<after>
+```
+The env variables only label the run's config; the failure settings themselves come from `docker-compose.yml`.
+`results.json` in the repo root is `score.py --json` output from the run named in its `run_id`.
+Capacity math for the hidden set, the rate-limit strategy and the known failures are in `DECISIONS.md`.

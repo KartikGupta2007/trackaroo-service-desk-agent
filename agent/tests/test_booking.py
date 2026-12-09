@@ -2,7 +2,7 @@
 import pytest
 
 from service_desk.booking import idem_key
-from support import Harness, mock, ok, server_tickets, thread
+from harness import Harness, mock, ok, server_tickets, thread
 
 
 def test_idempotency_key_is_per_dealership_and_thread():

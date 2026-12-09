@@ -6,7 +6,7 @@ import pytest
 
 from service_desk import app as app_module
 from service_desk.config import Settings
-from support import thread
+from harness import thread
 
 
 def call(method, path, **kw):
@@ -22,6 +22,14 @@ def test_health_reports_config_without_the_key(monkeypatch):
     assert r.status_code == 200 and "gsk_secret" not in r.text
     cfg = r.json()["config"]
     assert cfg["llm_api_key_set"] is True and cfg["llm_model"] == "openai/gpt-oss-120b" and cfg["prompt_sha256"]
+
+
+@pytest.mark.parametrize("method", ["GET", "HEAD"])
+def test_liveness_is_cheap_and_reveals_nothing(method, monkeypatch):
+    monkeypatch.setattr(app_module, "settings", Settings(llm_api_key="gsk_secret"))
+    r = call(method, "/healthz")  # works without the lifespan: no LLM or tools client is touched
+    assert r.status_code == 200 and "gsk_secret" not in r.text
+    assert r.json() == {"status": "ok"} if method == "GET" else r.content == b""
 
 
 @pytest.mark.parametrize("body,code", [

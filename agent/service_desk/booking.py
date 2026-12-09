@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from service_desk.dates import slot_in_past
-from service_desk.rules import parse_date
+from service_desk.dates import parse_date
 
 BOOKING_INTENTS = {"service_booking", "reschedule", "pickup_drop"}
 

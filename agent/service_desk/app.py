@@ -11,10 +11,10 @@ from fastapi.responses import JSONResponse
 
 from service_desk.config import Settings
 from service_desk.extraction import PROMPT_SHA256
-from service_desk.llm import GroqClient
+from service_desk.llm_client import GroqClient
 from service_desk.pipeline import process_thread
-from service_desk.reply import DraftBudget, suggest_reply, ticket_error
-from service_desk.tools import ToolsClient
+from service_desk.reply_drafts import DraftBudget, suggest_reply, ticket_error
+from service_desk.tools_client import ToolsClient
 
 settings = Settings.from_env()
 logging.basicConfig(level=settings.log_level, format="%(asctime)s %(name)s %(levelname)s %(message)s")
@@ -49,6 +49,12 @@ def thread_error(thread):
     except (TypeError, ValueError):
         return "now must be an ISO 8601 date-time"
     return None
+
+
+@app.api_route("/healthz", methods=["GET", "HEAD"])
+async def liveness():
+    """Liveness for uptime monitors and platform health checks: no model, tool or quota use, no config."""
+    return {"status": "ok"}
 
 
 @app.get("/health")

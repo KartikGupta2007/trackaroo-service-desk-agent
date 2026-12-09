@@ -3,8 +3,8 @@ import time
 
 import pytest
 
-from service_desk.llm import parse_duration_s
-from support import TEST_SETTINGS, Harness, ok, server_tickets, status, thread
+from service_desk.llm_client import parse_duration_s
+from harness import TEST_SETTINGS, Harness, ok, server_tickets, status, thread
 
 
 def test_429_waits_retry_after_then_uses_result():

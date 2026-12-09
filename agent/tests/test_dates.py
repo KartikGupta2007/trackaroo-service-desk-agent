@@ -3,8 +3,8 @@ from datetime import date, datetime
 
 import pytest
 
-from service_desk.dates import date_phrases, read_message, read_slot, slot_in_past
-from support import NOW, convo
+from service_desk.dates import calendar, date_phrases, read_message, read_slot, slot_in_past
+from harness import NOW, convo
 
 TODAY = datetime.fromisoformat(NOW).date()  # Wednesday
 
@@ -174,3 +174,9 @@ def test_kar_do_does_not_pick_between_several_options():
 
 def test_kar_do_with_no_offer_before_it_is_nothing():
     assert _slot(("c", "service karwani hai"), ("d", "Ji, gaadi ka number bhejiye"), ("c", "kar do"))[2] == "none"
+
+
+def test_calendar_labels_relative_days():
+    cal = calendar(date(2027, 1, 13)).split("; ")
+    assert len(cal) == 21 and cal[0] == "2027-01-13 Wed (today/aaj)" and cal[1] == "2027-01-14 Thu (tomorrow/kal)"
+    assert cal[4] == "2027-01-17 Sun"

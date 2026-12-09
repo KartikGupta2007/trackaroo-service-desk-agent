@@ -10,9 +10,9 @@ import httpx
 from jsonschema import Draft202012Validator
 
 from service_desk.config import Settings
-from service_desk.llm import GroqClient
+from service_desk.llm_client import GroqClient
 from service_desk.pipeline import process_thread
-from service_desk.tools import ToolsClient
+from service_desk.tools_client import ToolsClient
 
 ROOT = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location("mock_tools_app", ROOT / "mock-tools" / "app.py")

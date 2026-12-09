@@ -4,7 +4,7 @@ score.py replaces every field of an abstained thread (needs_human) with 1.0 or 0
 extraction errors on those threads are invisible there. This report compares the raw outputs with
 the gold labels, ranks where field accuracy is lost, and lists missed escalations and leads.
 
-Usage: python eval/report.py eval/runs/<run-id> [--labels dev/labelled/labels]
+Usage: python eval/run_report.py eval/runs/<run-id> [--labels dev/labelled/labels]
 """
 import argparse
 import json

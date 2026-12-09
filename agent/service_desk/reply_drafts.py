@@ -17,7 +17,7 @@ from collections import Counter, deque
 from datetime import date, datetime
 
 from service_desk.dates import mentioned_dates
-from service_desk.llm import LLMError, Usage
+from service_desk.llm_client import LLMError, Usage
 
 _WINDOWS = {"morning": ("morning", "subah", "सुबह"), "afternoon": ("afternoon", "dopahar", "दोपहर"),
             "evening": ("evening", "shaam", "शाम")}

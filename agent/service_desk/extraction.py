@@ -5,7 +5,7 @@ import json
 from jsonschema import Draft202012Validator, FormatChecker
 
 from service_desk.dates import date_phrases
-from service_desk.rules import calendar
+from service_desk.dates import calendar
 
 INTENTS = ["service_booking", "reschedule", "cancel", "pickup_drop", "complaint",
            "insurance_renewal", "payment_query", "status_query", "other"]

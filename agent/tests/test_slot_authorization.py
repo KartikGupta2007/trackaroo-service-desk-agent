@@ -5,7 +5,7 @@ hold a reservation the customer did not ask for or accept. Now is Wednesday 13 J
 """
 import pytest
 
-from support import Harness, convo, ok, server_tickets, thread, two_car_customer
+from harness import Harness, convo, ok, server_tickets, thread, two_car_customer
 
 
 def run(turns, slot_date, slot_window, **llm):

@@ -8,11 +8,11 @@ import httpx
 import pytest
 
 from service_desk import app as app_module
-from service_desk import reply
+from service_desk import reply_drafts
 from service_desk.config import Settings
-from service_desk.llm import GroqClient
-from service_desk.reply import DraftBudget, draft_problems, facts, suggest_reply, template
-from support import TICKET_VALIDATOR, Harness, convo, ok, raw, status, thread
+from service_desk.llm_client import GroqClient
+from service_desk.reply_drafts import DraftBudget, draft_problems, facts, suggest_reply, template
+from harness import TICKET_VALIDATOR, Harness, convo, ok, raw, status, thread
 
 SETTINGS = Settings()
 TODAY = date(2027, 1, 13)
@@ -184,7 +184,7 @@ def test_rpm_cap_rolls_over_after_a_minute():
 def test_process_never_drafts_a_reply():
     h = Harness(ok())
     h.run(thread())
-    assert len(h.llm_requests) == 1 and h.llm_requests[0]["messages"][0]["content"] != reply.SYSTEM_PROMPT
+    assert len(h.llm_requests) == 1 and h.llm_requests[0]["messages"][0]["content"] != reply_drafts.SYSTEM_PROMPT
 
 
 # ---- HTTP ----

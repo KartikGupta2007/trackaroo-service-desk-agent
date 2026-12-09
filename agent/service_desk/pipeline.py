@@ -1,4 +1,4 @@
-"""Thread -> ticket: identify the customer, one LLM extraction, deterministic rules, exactly one ticket."""
+"""Thread -> ticket: identify the customer, one LLM extraction, deterministic rules, at most one ticket."""
 import asyncio
 import json
 import logging
@@ -7,11 +7,13 @@ import time
 from datetime import datetime
 
 from service_desk.booking import create_ticket_once, idem_key, resolve_slot
-from service_desk.dates import read_slot
+from service_desk.dates import parse_date, read_slot
 from service_desk.extraction import ESCALATIONS, InvalidOutput, build_messages, parse_output
-from service_desk.llm import LLMError, Usage
-from service_desk.rules import (LEGAL_RE, INJECTION_RE, find_reg, has_letters, is_quote_of, norm_reg,
-                                parse_date, public_review_threat, resolve_vehicle, urgency, vehicle_matches)
+from service_desk.llm_client import LLMError, Usage
+from service_desk.quotes import has_letters, is_quote_of
+from service_desk.risk_signals import INJECTION_RE, LEGAL_RE, public_review_threat
+from service_desk.urgency import urgency
+from service_desk.vehicles import find_reg, norm_reg, resolve_vehicle, vehicle_matches
 
 log = logging.getLogger(__name__)
 _PICKUP_RE = re.compile(r"pick\s*-?\s*up|uthwa|uthva|उठवा|पिकअप|le\s+ja(o|iye|na)\b|collect", re.I)

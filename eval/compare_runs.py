@@ -4,14 +4,14 @@ Shows the official metrics, bookings that differ from gold (unauthorized), gold 
 run did not make and why (slot guard, model, server, intent), and per-thread field changes.
 The "why" comes from the agent's per-thread log line (servers.log in the run directory).
 
-Usage: python eval/compare.py eval/runs/<before> eval/runs/<after> [--labels dev/labelled/labels]
+Usage: python eval/compare_runs.py eval/runs/<before> eval/runs/<after> [--labels dev/labelled/labels]
 """
 import argparse
 import json
 import re
 from pathlib import Path
 
-from report import _load, _view
+from run_report import _load, _view
 from score import FIELDS, field_matches
 
 ROOT = Path(__file__).resolve().parent.parent

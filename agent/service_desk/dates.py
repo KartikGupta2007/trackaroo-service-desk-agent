@@ -19,6 +19,7 @@ import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+_DAY_NAMES = {0: "today/aaj", 1: "tomorrow/kal", 2: "parso"}  # labels for the prompt calendar
 _WEEKDAY_NAMES = [  # (names that are always weekdays, short forms that need a date cue next to them)
     ("monday somvar somwar somvaar सोमवार", "mon"),
     ("tuesday mangalvar mangalwar मंगलवार", "tue tues mangal"),
@@ -336,3 +337,20 @@ def date_phrases(thread, now):
             seen.setdefault(phrase, dates)
     return "; ".join(f'"{p}"=' + " or ".join(f"{d.isoformat()} {d:%a}" for d in sorted(ds))
                      for p, ds in seen.items()) or "none"
+
+
+def parse_date(s):
+    """date for a valid YYYY-MM-DD string, else None."""
+    try:
+        return date.fromisoformat(s) if s else None
+    except ValueError:
+        return None
+
+
+def calendar(today, days=21):
+    """Dates with weekday names, so the model looks dates up instead of doing arithmetic."""
+    out = []
+    for i in range(days):
+        d = today + timedelta(days=i)
+        out.append(f"{d.isoformat()} {d:%a}" + (f" ({_DAY_NAMES[i]})" if i in _DAY_NAMES else ""))
+    return "; ".join(out)

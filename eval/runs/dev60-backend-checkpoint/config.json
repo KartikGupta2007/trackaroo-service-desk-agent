@@ -1,0 +1,33 @@
+{
+  "run_id": "dev60-backend-checkpoint",
+  "started_at": "2026-12-09T08:22:21+00:00",
+  "git_commit": "e45c050260ac4faff0d3b4fe3f95c97d6700ea24",
+  "git_dirty": false,
+  "agent_url": "http://localhost:8000",
+  "agent_config": {
+    "mock_tools_url": "http://mock-tools:8081",
+    "llm_provider": "groq",
+    "llm_model": "openai/gpt-oss-120b",
+    "thread_budget_s": 100.0,
+    "ticket_reserve_s": 25.0,
+    "booking_start": "2027-01-12",
+    "booking_end": "2027-02-06",
+    "log_level": "INFO",
+    "suggest_rpm": 6,
+    "suggest_daily_tokens": 20000,
+    "suggest_min_window_tokens": 3000,
+    "suggest_max_tokens": 400,
+    "llm_api_key_set": true,
+    "prompt_sha256": "53158c330a81"
+  },
+  "tools_url": "http://localhost:8081",
+  "tools_failure_settings": {
+    "FAILURE_RATE": "0.15",
+    "MIN_DELAY_MS": "1000",
+    "MAX_DELAY_MS": "3000"
+  },
+  "threads": "dev/labelled/threads",
+  "labels": "dev/labelled/labels",
+  "python": "3.14.7",
+  "finished_at": "2026-12-09T08:31:34+00:00"
+}

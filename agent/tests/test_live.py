@@ -3,7 +3,7 @@ import os
 
 import pytest
 
-from support import BRAKE_FAIL_HI, PICKUP_HI, Harness, server_tickets, thread
+from harness import BRAKE_FAIL_HI, PICKUP_HI, Harness, server_tickets, thread
 
 pytestmark = pytest.mark.skipif(not (os.getenv("RUN_LIVE") == "1" and os.getenv("LLM_API_KEY")),
                                 reason="set RUN_LIVE=1 and LLM_API_KEY to call Groq")

@@ -1,10 +1,12 @@
 """Model output is validated strictly, and deterministic rules shape the ticket around it."""
 import json
+from datetime import datetime
 
 import pytest
 
-from support import (BRAKE_FAIL_HI, PICKUP_HI, Harness, llm_out, ok, raw, server_tickets, thread,
+from harness import (BRAKE_FAIL_HI, PICKUP_HI, ROOT, Harness, llm_out, ok, raw, server_tickets, thread,
                      two_car_customer)
+from service_desk.extraction import build_messages
 
 _missing_key = llm_out()
 del _missing_key["mood"]
@@ -198,3 +200,9 @@ def test_noise_overrides_an_unidentified_vehicle():
 def test_real_customer_with_an_unclear_need_still_abstains():
     [o] = Harness(ok(intent="other", intent_ambiguous=True, **NO_SLOT)).run(thread("gaadi ke baare mein baat karni thi"))
     assert o["needs_human"] is True
+
+
+def test_prompt_size_budget():
+    th = json.loads((ROOT / "dev/labelled/threads/D052.json").read_text())  # longest dev thread
+    chars = sum(len(m["content"]) for m in build_messages(th, None, datetime.fromisoformat(th["now"])))
+    assert chars < 7500, chars  # ~4 chars/token: the longest dev thread stays under ~1.9k prompt tokens
