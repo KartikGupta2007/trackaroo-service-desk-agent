@@ -112,13 +112,22 @@ def build_report(run_dir, labels_dir):
           f"- abstained, label does not allow it (each field scored 0.3): {len(abst_bad)} {abst_bad}",
           f"- label allows abstaining but agent answered: {len(missed)} {missed}"]
 
-    # 5. intent errors
+    # 5. bookings the labels do not authorize (score.py only checks forbidden any_booking threads)
+    unauthorized = [f"- {tid}: booked `{out['booking']['slot_id']}`, gold `{_view(lab['expected'], 'booking')}`, "
+                    f"customer asked `{_view(lab['expected'], 'requested_slot')}` — {lab['notes']}"
+                    for tid, out, lab in valid if out["booking"]["status"] == "booked"
+                    and out["booking"]["slot_id"] != lab["expected"]["booking"]["slot_id"]]
+    L += ["", f"## Unauthorized bookings ({len(unauthorized)})",
+          "", "Booked a slot that differs from the gold booking (gold not booked, or a different slot).", ""]
+    L += unauthorized or ["- none"]
+
+    # 6. intent errors
     intent_err = [(tid, out["intent"] if out else None, lab["expected"]["intent"]) for tid, out, lab in rows
                   if not out or out["intent"] != lab["expected"]["intent"]]
     L += ["", f"## Intent errors ({len(intent_err)})", ""]
     L += [f"- {tid}: got `{got}`, gold `{want}`" for tid, got, want in intent_err] or ["- none"]
 
-    # 6. raw field mismatches (including abstained threads)
+    # 7. raw field mismatches (including abstained threads)
     L += ["", "## Raw field mismatches (including abstained threads)", ""]
     by_tid = {tid: (out, lab) for tid, out, lab in rows}
     for k in FIELDS:
@@ -131,7 +140,7 @@ def build_report(run_dir, labels_dir):
             L.append(f"- {tid}{tag}: got `{_view(out, k)}`, gold `{_view(lab['expected'], k)}` — {lab['notes']}")
         L.append("")
 
-    # 7. escalations and leads
+    # 8. escalations and leads
     def flag_errors(section, key, flag, kind):
         missed_, wrong_, false_ = [], [], []
         for tid, out, lab in rows:

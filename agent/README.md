@@ -11,7 +11,8 @@
 | `service_desk/pipeline.py` | Orchestration: identify customer, extract, apply rules, create the ticket |
 | `service_desk/extraction.py` | The LLM contract: system prompt, message layout, strict output validation |
 | `service_desk/rules.py` | Deterministic rules: regex backstops, dates, urgency, vehicle resolution |
-| `service_desk/booking.py` | Slot resolution and the one-ticket-per-thread invariant |
+| `service_desk/dates.py` | Reads the customer's requested date/window from the thread, deterministically |
+| `service_desk/booking.py` | Slot authorization (model and `dates` must agree) and the one-ticket-per-thread invariant |
 | `service_desk/llm.py` | Groq client: 429 vs auth vs 5xx handling, header-driven pacing |
 | `service_desk/tools.py` | Mock-tools client with retries inside a deadline |
 | `tests/` | Unit tests (mock tools in-process, scripted Groq); `test_live.py` is opt-in |

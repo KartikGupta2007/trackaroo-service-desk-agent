@@ -33,7 +33,7 @@ def test_503_after_commit_replays_instead_of_duplicating():
 def test_repost_recovers_booking_of_last_free_place_without_slot_check():
     assert mock.SLOTS["S0118E"]["capacity"] - mock.SLOTS["S0118E"]["booked"] == 1
     h = Harness(ok(slot_date="2027-01-18", slot_window="evening"))
-    first, second = h.run(thread(), n=2)
+    first, second = h.run(thread("Monday shaam ko Dzire le aaunga"), n=2)
     assert first["booking"]["status"] == second["booking"]["status"] == "booked"
     assert first["booking"]["ticket_id"] == second["booking"]["ticket_id"]
     assert second["booking"]["slot_id"] == "S0118E" and len(server_tickets()) == 1
@@ -49,7 +49,7 @@ def test_concurrent_requests_for_same_thread_share_one_ticket():
 
 def test_full_slot_creates_ticket_without_reservation():
     before = mock.SLOTS["S0116M"]["booked"]
-    [o] = Harness(ok(slot_window="morning")).run(thread())
+    [o] = Harness(ok(slot_window="morning")).run(thread("Dzire service Saturday subah chahiye"))
     assert o["booking"] == {"status": "awaiting_customer", "slot_id": None,
                             "ticket_id": server_tickets()[0]["ticket_id"]}
     assert o["requested_slot"] == {"date": "2027-01-16", "window": "morning"}
@@ -57,10 +57,11 @@ def test_full_slot_creates_ticket_without_reservation():
     assert mock.SLOTS["S0116M"]["booked"] == before
 
 
-@pytest.mark.parametrize("slot_date", ["2027-01-17", "2027-03-02"])  # Sunday, outside booking window
-def test_unbookable_date_keeps_request_and_never_sends_a_slot(slot_date):
+@pytest.mark.parametrize("slot_date,text", [("2027-01-17", "Sunday subah aa jaun?"),  # Sunday
+                                            ("2027-03-02", "2 March ko subah aaunga")])  # outside booking window
+def test_unbookable_date_keeps_request_and_never_sends_a_slot(slot_date, text):
     h = Harness(ok(slot_date=slot_date, slot_window="morning"))
-    [o] = h.run(thread())
+    [o] = h.run(thread(text))
     assert o["requested_slot"] == {"date": slot_date, "window": "morning"}
     assert o["booking"]["status"] == "awaiting_customer" and o["booking"]["slot_id"] is None
     assert o["booking"]["ticket_id"] and h.tool_paths.count("/create_ticket") == 1

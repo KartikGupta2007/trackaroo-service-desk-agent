@@ -31,10 +31,16 @@ BRAKE_FAIL_HI = ("सुनिए, तीन दिन पहले ही आ�
 PICKUP_HI = "नमस्ते, डिज़ायर की सर्विस करवानी है। शुक्रवार सुबह इंदिरानगर से गाड़ी उठवा लीजिए।"
 
 
-def thread(*texts, phone=PHONE, tid="T1", dealership="Sharma Motors Service, Bengaluru"):
+def convo(*turns, phone=PHONE, tid="T1", dealership="Sharma Motors Service, Bengaluru"):
+    """Thread from (sender, text) turns: "c" is the customer, "d" the dealer."""
     return {"thread_id": tid, "dealership": dealership, "now": NOW, "messages": [
-        {"id": f"m{i}", "channel": "whatsapp", "sender": "customer", "phone": phone, "ts": NOW,
-         "type": "text", "text": t} for i, t in enumerate(texts or ["Dzire service chahiye"])]}
+        {"id": f"m{i}", "channel": "whatsapp", "sender": "customer" if who == "c" else "dealer", "phone": phone,
+         "ts": NOW, "type": "text", "text": text} for i, (who, text) in enumerate(turns)]}
+
+
+def thread(*texts, **kw):
+    """Customer-only thread. The default text asks for the slot llm_out() books (Sat 16 afternoon)."""
+    return convo(*(("c", t) for t in texts or ["Dzire ki service Saturday dopahar mein karwani hai"]), **kw)
 
 
 def llm_out(**overrides):

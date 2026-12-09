@@ -4,6 +4,7 @@ import json
 
 from jsonschema import Draft202012Validator, FormatChecker
 
+from service_desk.dates import date_phrases
 from service_desk.rules import calendar
 
 INTENTS = ["service_booking", "reschedule", "cancel", "pickup_drop", "complaint",
@@ -57,7 +58,7 @@ issue_category: periodic_service|brakes|ac|engine|electrical|battery|tyres|body_
 mood: positive|neutral|frustrated (annoyed or worried but polite)|angry (abusive, caps rage, threats). Judge the customer's words; emoji and emoticons alone never set a mood. positive only if their words clearly thank or praise.
 positive_words: the exact customer words (not emoji) that thank or praise, copied verbatim; null if none.
 slot_requested: true only if the customer asks for a visit or pickup at a specific time. A deadline for a job ("kal tak chahiye") is NOT a slot.
-slot_date: YYYY-MM-DD from CALENDAR for the slot the customer FINALLY wants, else null.
+slot_date: YYYY-MM-DD for the slot the customer FINALLY wants: their own latest request, or a dealer offer they clearly accepted (an offer they ignored or deferred does not count). Take dates from DATE PHRASES, else CALENDAR; never work out weekdays yourself. Else null.
 slot_window: morning (before 12:00)|afternoon (12:00-16:00)|evening (after 16:00)|null if not stated.
 deadline_date: YYYY-MM-DD by which the customer needs something (not a slot), else null.
 this_week: true if they want it this week/weekend without a date.
@@ -96,6 +97,7 @@ def build_messages(thread, customer, now):
              f"{m['channel']}{' ' + m['type'] if m['type'] != 'text' else ''}] {m['text']}"
              for m in thread["messages"]]
     user = (f"NOW: {now:%Y-%m-%d %a %H:%M}\nCALENDAR: {calendar(now.date())}\n"
+            f"DATE PHRASES: {date_phrases(thread, now)}\n"
             f"CUSTOMER DB: {_customer_summary(customer)}\n"
             f"THREAD (C=customer, D=dealer):\n<<<\n" + "\n".join(lines) + "\n>>>")
     return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]

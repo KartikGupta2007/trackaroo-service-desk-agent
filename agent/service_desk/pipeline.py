@@ -6,6 +6,7 @@ import time
 from datetime import datetime
 
 from service_desk.booking import create_ticket_once, idem_key, resolve_slot
+from service_desk.dates import read_slot
 from service_desk.extraction import ESCALATIONS, InvalidOutput, build_messages, parse_output
 from service_desk.llm import LLMError, Usage
 from service_desk.rules import (LEGAL_RE, INJECTION_RE, find_reg, has_letters, is_quote_of, norm_reg,
@@ -96,7 +97,9 @@ async def process_thread(thread, tools, llm, settings):
     vehicle, vehicle_ambiguous = resolve_vehicle(customer, reg, out and out["vehicle_model"])
     intent = out["intent"] if out else "other"
     issue = out["issue_category"] if out else "none"
-    slot = resolve_slot(out, intent, today, settings.booking_start, settings.booking_end)
+    customer_slot = read_slot(thread, now)
+    hold = bool(out and out["intent_ambiguous"]) or vehicle_ambiguous  # never book while anything is unclear
+    slot = resolve_slot(out, intent, customer_slot, now, settings.booking_start, settings.booking_end, hold=hold)
     reason = _escalation_reason(out, customer_text)
     escalate = reason != "none"
     insurance_expiry = parse_date(vehicle.get("insurance_expiry")) if vehicle and intent == "insurance_renewal" else None
@@ -116,8 +119,8 @@ async def process_thread(thread, tools, llm, settings):
     log.info(json.dumps({"thread_id": thread["thread_id"], "llm_calls": usage.llm_calls,
                          "tokens": usage.prompt_tokens + usage.completion_tokens,
                          "latency_ms": round((time.monotonic() - t0) * 1000), "llm_error": llm_error,
-                         "booking": booking.status, "ticket_failed": booking.failed,
-                         "needs_human": needs_human}))
+                         "booking": booking.status, "slot_note": slot.note, "slot_source": customer_slot.source,
+                         "ticket_failed": booking.failed, "needs_human": needs_human}))
     return {
         "thread_id": thread["thread_id"],
         "customer_id": customer_id,
