@@ -25,6 +25,20 @@ Measured on the 60 labelled practice threads, with the tool API failing 15% of t
 - **Limits:** the rules were tuned on these same 60 threads, so expect lower scores on new ones. Escalations caught
   went down from the first version.
 
+### What changed from the first version
+The main change: decisions moved from the model to code.
+
+1. **Booking:** the model used to pick the slot, and it booked 4 nobody asked for. Now code reads the dates and books
+   only what the customer asked for, or a dealer offer they accepted.
+2. **Hinglish "yes":** "theek" and "kar do" can also mean "fix it". They now count as a yes only after one dealer
+   offer, and never after a repair word.
+3. **Intent:** rules were added after reading the threads it got wrong.
+4. **Review threats:** the model missed one in 3 runs, so a keyword check backs it up.
+5. **Spam and wrong numbers:** these now get a `noise` label.
+
+**Next to fix:** anger without a review threat. The model reads it differently from run to run, and it caused the one
+missed escalation.
+
 Sources: `eval/runs/dev60-baseline`, `eval/runs/dev60-backend-checkpoint` and [DECISIONS.md](DECISIONS.md).
 
 ## Live
