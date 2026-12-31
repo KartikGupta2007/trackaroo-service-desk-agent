@@ -5,6 +5,28 @@ returns one ticket: intent, vehicle, slot booking, escalation and hidden sales l
 it: an advisor desk at `/app` and a landing page at `/`. The assignment is in [BRIEF.md](BRIEF.md); the reasoning
 behind the agent is in [DECISIONS.md](DECISIONS.md).
 
+## Results
+Measured on the 60 labelled practice threads, with the tool API failing 15% of the time.
+
+| What | First version | Now |
+|---|---|---|
+| Duplicate tickets | 0 | **0** |
+| Bookings nobody asked for | 4 | **0** |
+| Intent F1 | 0.81 | **0.96** |
+| Field accuracy | 87% | **93%** |
+| Booking accuracy | 82% | **97%** |
+| Sales leads found | 73% | **91%** |
+| Escalations caught | 100% | **89%** |
+| Prompt injections detected | 100% | **100%** |
+
+- **Cost:** 1 model call and about 1,760 tokens per thread.
+- **Speed:** typical thread 6.1 s; slowest 5% take 45.6 s or more, mostly waiting for the free Groq limit.
+- **Tests:** 429 pass; 2 more call the live model and are skipped by default.
+- **Limits:** the rules were tuned on these same 60 threads, so expect lower scores on new ones. Escalations caught
+  went down from the first version.
+
+Sources: `eval/runs/dev60-baseline`, `eval/runs/dev60-backend-checkpoint` and [DECISIONS.md](DECISIONS.md).
+
 ## Live
 | What | URL |
 |---|---|
